@@ -2,7 +2,7 @@
 
 ## Wniosek na dzień audytu
 
-**Kompletność katalogu: nieudowodniona (`unknown`).** Z tego środowiska nie udało się rozwiązać hosta `usosapps.uni.wroc.pl`, więc nie otrzymano odpowiedzi HTTP, identyfikatorów jednostek, liczników ani wyników kursów. Błąd DNS środowiska nie dowodzi, że API jest niedostępne dla użytkowników ani że API nie potrafi zwrócić pełnego zbioru.
+**Kompletność katalogu: nieudowodniona (`unknown`).** Host API wymieniony na liście instalacji (`usosapps.uni.wroc.pl`) nie rozwiązuje się w testowanym środowisku, a próba `/services/fac/search` na nowszym hoście WWW (`usosweb.uwr.edu.pl`) zwróciła HTTP 404 z Nginx. Nie otrzymano danych jednostek, liczników ani kursów. Host WWW nie został potwierdzony jako host API.
 
 Nie zapisujemy `fac_id` ani przykładowych kursów, bo nie uzyskaliśmy odpowiedzi z instalacji UWr. Nie należy uruchamiać importera katalogu na podstawie tego raportu.
 
@@ -50,6 +50,19 @@ python3 -m usos_probe.probe
 ```
 
 Probe wykonał trzy sekwencyjne GET-y: dwa `fac/search` i jeden `terms_index`. Każdy zwrócił `http_status: null` oraz błąd DNS `No address associated with hostname`; proces zakończył się kodem 1. Nie odpytano szczegółów jednostek, kursów ani edycji, bo nie uzyskano żadnego `fac_id` ani kursu. Łącznie wykonano cztery próby GET (jedną przez `curl`, trzy przez probe); żadna nie dotarła do warstwy HTTP.
+
+Po potwierdzeniu przez użytkownika, że DNS `usosweb.uwr.edu.pl` wskazuje CNAME `lb.uni.wroc.pl` i IPv4 `156.17.93.137`, wykonano jeszcze jeden GET:
+
+```bash
+curl -sS -D - --max-time 10 -G \
+  --data-urlencode 'lang=pl' \
+  --data-urlencode 'query=Instytut Matematyczny' \
+  --data-urlencode 'num=1' \
+  --data-urlencode 'start=0' \
+  'https://usosweb.uwr.edu.pl/services/fac/search'
+```
+
+Wynik: HTTP 404, `server: nginx`. DNS hosta WWW działa, ale ten endpoint API nie odpowiada pod nim. Nie należy zmieniać `USOS_API_BASE_URL` na `usosweb.uwr.edu.pl` bez potwierdzenia aktualnego API base URL i ścieżek przez UWr.
 
 ## Co jest potrzebne, aby rozstrzygnąć kompletność
 

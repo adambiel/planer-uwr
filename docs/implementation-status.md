@@ -9,7 +9,7 @@ recorded here.
 | PR | Branch | Status |
 |---:|---|---|
 | 001 | `chore/baseline-ci-and-status` | Merged locally as `16e9401`; not pushed |
-| 002 | `spike/usos-api-discovery` | Ready for review; live UWr API request blocked by DNS, completeness unknown |
+| 002 | `spike/usos-api-discovery` | Ready for review; API host unconfirmed, completeness unknown |
 | 003 | `feat/catalog-domain-v2` | Not started |
 | 004 | `feat/ii-catalog-adapter-v2` | Not started |
 | 005 | `feat/usos-api-importer` | Not started |
@@ -64,6 +64,11 @@ updated record and preservation of unmatched data, and is discovered by CI.
   and `terms_index`); all failed DNS before HTTP and the probe exited 1. No
   `fac_id`, HTTP status, result counts, or course responses were obtained.
   Catalog completeness remains `unknown`.
+- After the user confirmed that `usosweb.uwr.edu.pl` resolves to
+  `lb.uni.wroc.pl` / `156.17.93.137`, a single GET to
+  `https://usosweb.uwr.edu.pl/services/fac/search` returned HTTP 404 from nginx.
+  The web host is reachable but is not confirmed as the API base URL; do not
+  switch the probe configuration to it.
 - `python3 -m unittest discover -s planer-uwr-scraping -p 'test_*.py' -v`:
   passed, 6 tests; `python3 -m compileall -q planer-uwr-scraping`: passed.
 - The scraper and live probe were not run against other services. The probe is
