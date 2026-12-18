@@ -8,8 +8,6 @@ services:
       ROOT_URL: ${ROOT_URL:?err}
       MONGO_URL: 'mongodb://${MONGO_USERNAME:?err}:${MONGO_PASSWORD:?err}@db_mongo'
       IMPORT_DATA_PATH: ${IMPORT_DATA_PATH:?err}
-      GH_CLIENT_ID: ${GH_CLIENT_ID:?err}
-      GH_SECRET: ${GH_SECRET:?err}
     volumes:
       - ${SCRAPPED_DATA_PATH}:${IMPORT_DATA_PATH:?err}
 

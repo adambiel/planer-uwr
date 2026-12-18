@@ -21,10 +21,10 @@ set -a
 source .env.example
 ```
 
-To provide `$GH_CLIENT_ID` and `$GH_SECRET` create Github OAuth App (https://github.com/settings/developers).
-
-Set `Homepage URL` to match `$ROOT_URL`, and `Authorization callback URL` to match
-`$ROOT_URL/_oauth/github`.
+No GitHub OAuth application or user account is required. Study plans are saved
+locally in the browser that created them. Clearing browser data or switching
+browsers can remove access to those plans, so use the JSON export/import buttons
+on the home page to make backups or move plans to another browser or device.
 
 Start app:
 

@@ -1,11 +1,10 @@
 import { Meteor } from 'meteor/meteor';
 import { Mongo } from 'meteor/mongo';
-import { Random } from 'meteor/random';
+import { Tracker } from 'meteor/tracker';
 import * as z from 'zod';
 
-import { ValidatedMethod } from '../method';
 import { shortNameByType } from '../utils';
-import { Course, Courses } from './courses';
+import { Course } from './courses';
 import { Rulesets } from './rulesets';
 
 export const courseEntrySchema = z.object({
@@ -46,7 +45,6 @@ export type CustomCourse = z.infer<typeof customCourseSchema>;
 
 export const planSchema = z.object({
   name: z.string(),
-  ownerId: z.string(),
   rulesetId: z.string(),
   semesters: z.array(semesterSchema),
   customCourses: z.array(customCourseSchema),
@@ -57,162 +55,147 @@ export interface Plan extends z.infer<typeof planSchema> {
   _id?: string;
 }
 
-export const Plans = new Mongo.Collection<Plan>('plans');
+/*
+ * Plans are intentionally a client-only Mongo collection. Minimongo gives us
+ * the same reactive query API used by the rest of the UI, while localStorage
+ * makes the plans persistent without accounts or a server-side user identity.
+ */
+export const Plans = new Mongo.Collection<Plan>(null);
 
-if (Meteor.isServer) {
-  Meteor.publish('plans', function () {
-    return Plans.find({ ownerId: this.userId! });
+const LOCAL_STORAGE_KEY = 'planer-uwr:plans:v1';
+
+if (Meteor.isClient) {
+  // Restore saved plans before starting the persistence observer, so an empty
+  // collection is never written over a user's existing localStorage data.
+  try {
+    const savedPlans = localStorage.getItem(LOCAL_STORAGE_KEY);
+    if (savedPlans) {
+      const parsed: unknown = JSON.parse(savedPlans);
+      if (!Array.isArray(parsed)) {
+        throw new Error('Zapisane plany nie mają prawidłowego formatu.');
+      }
+
+      parsed.forEach((savedPlan: unknown) => {
+        try {
+          const plan = planSchema.parse(savedPlan);
+          const savedId =
+            typeof savedPlan === 'object' && savedPlan !== null &&
+            '_id' in savedPlan && typeof savedPlan._id === 'string'
+              ? savedPlan._id
+              : undefined;
+          Plans.insert({ ...plan, ...(savedId ? { _id: savedId } : {}) });
+        } catch (error) {
+          console.warn('Pominięto nieprawidłowy zapisany plan.', error);
+        }
+      });
+    }
+  } catch (error) {
+    console.error('Nie udało się odczytać lokalnie zapisanych planów.', error);
+  }
+
+  Tracker.autorun(() => {
+    const plans = Plans.find().fetch();
+    try {
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(plans));
+    } catch (error) {
+      console.error('Nie udało się zapisać planów w przeglądarce.', error);
+    }
   });
 }
 
-const indexSchema = z.number().int().nonnegative();
-
-export const createPlan = new ValidatedMethod({
-  name: 'Plans.createPlan',
-  schema: z.object({
+export const createPlan = ({ rulesetId, name }: {
+  rulesetId: string;
+  name: string;
+}): string | undefined => {
+  const validated = z.object({
     rulesetId: z.string(),
     name: z.string().min(4).max(64),
-  }),
-  run({ rulesetId, name }) {
-    if (!this.userId) {
-      return;
-    }
+  }).parse({ rulesetId, name });
 
-    const ruleset = Rulesets.findOne(rulesetId);
-    if (!ruleset) {
-      return;
-    }
+  const ruleset = Rulesets.findOne(validated.rulesetId);
+  if (!ruleset) {
+    return undefined;
+  }
 
-    return Plans.insert({
-      name,
-      ownerId: this.userId,
-      rulesetId,
-      semesters: Array.from({ length: ruleset.semesterCount }).map((_x, i) => ({
-        semesterNumber: i + 1,
-        isGap: false,
-        courses: [],
-      })),
-      customCourses: [],
-      nextCustomId: 1,
-    });
-  },
-});
+  return Plans.insert({
+    name: validated.name,
+    rulesetId: validated.rulesetId,
+    semesters: Array.from({ length: ruleset.semesterCount }).map((_x, i) => ({
+      semesterNumber: i + 1,
+      isGap: false as const,
+      courses: [],
+    })),
+    customCourses: [],
+    nextCustomId: 1,
+  });
+};
 
-export const moveCourse = new ValidatedMethod({
-  name: 'Plan.moveCourse',
-  schema: z.object({
-    planId: z.string(),
-    fromColumn: indexSchema,
-    toColumn: indexSchema,
-    fromIndex: indexSchema,
-    toIndex: indexSchema,
-  }),
-  run({ planId, fromColumn, toColumn, fromIndex, toIndex }) {
-    const plan = Plans.findOne({
-      _id: planId,
-      ownerId: this.userId!,
-    });
+export const savePlan = (plan: Plan): void => {
+  if (!plan._id) {
+    return;
+  }
+  const { _id, ...fields } = plan;
+  Plans.update(_id, { $set: fields });
+};
 
-    if (!plan) {
-      return;
-    }
-
-    if (moveCourseImpl(plan, fromColumn, toColumn, fromIndex, toIndex)) {
-      Plans.update({ _id: planId }, plan);
-    }
-  },
-});
-
-export const addCourse = new ValidatedMethod({
-  name: 'Plan.addCourse',
-  schema: z.object({
-    planId: z.string(),
-    courseId: z.string(),
-    toColumn: indexSchema,
-    toIndex: indexSchema,
-  }),
-  run({ planId, courseId, toColumn, toIndex }) {
-    const plan = Plans.findOne({
-      _id: planId,
-      ownerId: this.userId!,
-    });
-
-    const course = Courses.findOne(courseId);
-
-    if (!plan || !course) {
-      return;
-    }
-
-    if (addCourseImpl(plan, course, toColumn, toIndex)) {
-      Plans.update({ _id: planId }, plan);
-    }
-  },
-});
-
-export const removeCourse = new ValidatedMethod({
-  name: 'Plan.removeCourse',
-  schema: z.object({
-    planId: z.string(),
-    fromColumn: indexSchema,
-    fromIndex: indexSchema,
-  }),
-  run({ planId, fromColumn, fromIndex }) {
-    const plan = Plans.findOne({
-      _id: planId,
-      ownerId: this.userId!,
-    });
-
-    if (!plan) {
-      return;
-    }
-
-    if (removeCourseImpl(plan, fromColumn, fromIndex)) {
-      Plans.update({ _id: planId }, plan);
-    }
-  },
-});
-
-export const addCustomCourse = new ValidatedMethod({
-  name: 'Plan.addCustomCourse',
-  schema: z.object({
+export const addCustomCourse = ({
+  planId,
+  name,
+  courseType,
+  ects,
+  effects,
+}: {
+  planId: string;
+  name: string;
+  courseType: number;
+  ects: number;
+  effects: number[];
+}): void => {
+  const validated = z.object({
     planId: z.string(),
     name: z.string().nonempty().max(64),
     courseType: z.number().refine((type) => type in shortNameByType),
     ects: z.number().int().min(-100).max(100),
-    effects: z.array(
-      z
-        .number()
-        .int()
-        .refine((effect) => ([] as unknown[]).includes(effect)), // TODO
-    ),
-  }),
-  run({ planId, name, courseType, ects, effects }) {
-    const plan = Plans.findOne({
-      _id: planId,
-      ownerId: this.userId!,
-    });
+    effects: z.array(z.number().int()),
+  }).parse({ planId, name, courseType, ects, effects });
 
-    if (!plan) {
-      return;
-    }
-    const newCourse: CustomCourse = {
-      _id: Random.id(),
-      id: plan.nextCustomId,
-      source: 'custom',
-      name,
-      courseType,
-      ects,
-      effects,
-    };
+  const plan = Plans.findOne(validated.planId);
+  if (!plan) {
+    return;
+  }
 
-    Plans.update(planId, {
-      $inc: { nextCustomId: 1 },
-      $push: {
-        customCourses: newCourse,
-      },
-    });
-  },
+  const newCourse: CustomCourse = {
+    _id: `${Date.now()}-${plan.nextCustomId}`,
+    id: plan.nextCustomId,
+    source: 'custom',
+    name: validated.name,
+    courseType: validated.courseType,
+    ects: validated.ects,
+    effects: validated.effects,
+  };
+
+  plan.nextCustomId += 1;
+  plan.customCourses.push(newCourse);
+  savePlan(plan);
+};
+
+const exportFileSchema = z.object({
+  format: z.literal('planer-uwr'),
+  version: z.literal(1),
+  plans: z.array(planSchema),
 });
+
+export const exportPlans = (): string => JSON.stringify({
+  format: 'planer-uwr',
+  version: 1,
+  plans: Plans.find().fetch(),
+}, null, 2);
+
+export const importPlans = (contents: string): number => {
+  const parsed = exportFileSchema.parse(JSON.parse(contents));
+  parsed.plans.forEach((plan) => Plans.insert(plan));
+  return parsed.plans.length;
+};
 
 export const moveCourseImpl = (
   plan: Plan,
@@ -221,6 +204,15 @@ export const moveCourseImpl = (
   fromIndex: number,
   toIndex: number,
 ) => {
+  if (
+    !Number.isInteger(fromColumn) || fromColumn < 0 ||
+    !Number.isInteger(toColumn) || toColumn < 0 ||
+    !Number.isInteger(fromIndex) || fromIndex < 0 ||
+    !Number.isInteger(toIndex) || toIndex < 0
+  ) {
+    return;
+  }
+
   const from = plan.semesters.find(
     (sem) => !sem.isGap && sem.semesterNumber === fromColumn,
   );
@@ -233,12 +225,13 @@ export const moveCourseImpl = (
     fromIndex >= from.courses.length ||
     !to ||
     to.isGap ||
-    toIndex >= to.courses.length + 1
+    toIndex > to.courses.length
   ) {
     return;
   }
 
-  to.courses.splice(toIndex, 0, from.courses.splice(fromIndex, 1)[0]);
+  const [course] = from.courses.splice(fromIndex, 1);
+  to.courses.splice(toIndex, 0, course);
 
   return plan;
 };
@@ -252,12 +245,11 @@ export const addCourseImpl = (
   const to = plan.semesters.find(
     (sem) => !sem.isGap && sem.semesterNumber === toColumn,
   );
-  if (!to || to.isGap || toIndex > to.courses.length) {
+  if (!to || to.isGap || !Number.isInteger(toIndex) || toIndex < 0 || toIndex > to.courses.length) {
     return;
   }
 
   to.courses.splice(toIndex, 0, { id: course.id, source: course.source });
-
   return plan;
 };
 
@@ -266,13 +258,14 @@ export const removeCourseImpl = (
   fromColumn: number,
   fromIndex: number,
 ) => {
-  const semester = plan.semesters[fromColumn - 1];
+  const semester = plan.semesters.find(
+    (sem) => !sem.isGap && sem.semesterNumber === fromColumn,
+  );
 
-  if (!semester || semester.isGap) {
+  if (!semester || semester.isGap || !Number.isInteger(fromIndex) || fromIndex < 0 || fromIndex >= semester.courses.length) {
     return;
   }
 
   semester.courses.splice(fromIndex, 1);
-
   return plan;
 };

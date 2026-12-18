@@ -6,63 +6,59 @@ import { useParams } from 'react-router-dom';
 
 import { Courses } from '/imports/api/courses';
 import {
-  addCourse,
   addCourseImpl,
-  moveCourse,
   moveCourseImpl,
   Plan,
   Plans,
-  removeCourse,
   removeCourseImpl,
+  savePlan,
 } from '/imports/api/plans';
-import { ListingWrapper } from './Listing/ListingWrapper';
-import { SemestersWrapper } from './Semester/SemestersWrapper';
 import { Rulesets } from '../../../api/rulesets';
+import { ListingWrapper } from './Listing/ListingWrapper';
 import { RulesetSummary } from './RulesetSummary';
+import { SemestersWrapper } from './Semester/SemestersWrapper';
 
 export const PlanPage = () => {
   const { planId } = useParams();
-
-  const [localPlan, setLocalPlan] = useState<Plan | undefined>(undefined);
-
-  const [plan, planReady] = useTracker(() => {
-    const sub = Meteor.subscribe('plans');
-    const plan = Plans.findOne(planId);
-    if (plan) {
-      setLocalPlan(plan);
-    }
-    return [plan, sub.ready()] as const;
-  }, []) ?? [undefined, false];
-
-  const [ruleset, rulesetReady] = useTracker(() => {
-    const sub = Meteor.subscribe('rulesets');
-    return [Rulesets.findOne(plan?.rulesetId), sub.ready()] as const;
-  }, [plan?.rulesetId]);
-
   const [showTrash, setShowTrash] = useState(false);
 
-  const coursesReady = useTracker(() => {
-    return Meteor.subscribe('courses').ready();
-  }, []);
+  const plan = useTracker(() => (planId ? Plans.findOne(planId) : undefined), [planId]);
 
-  const allCourses = useTracker(() => {
-    return Object.fromEntries(
+  const [ruleset, rulesetReady] = useTracker(() => {
+    const subscription = Meteor.subscribe('rulesets');
+    return [
+      plan ? Rulesets.findOne(plan.rulesetId) : undefined,
+      subscription.ready(),
+    ] as const;
+  }, [plan?.rulesetId]);
+
+  const coursesReady = useTracker(() => Meteor.subscribe('courses').ready(), []);
+
+  const allCourses = useTracker(
+    () => Object.fromEntries(
       Courses.find()
         .fetch()
         .map((course) => [course.id, course]),
-    );
-  }, []);
+    ),
+    [],
+  );
 
-  if (!planReady || !coursesReady || !rulesetReady) {
+  if (!coursesReady || !rulesetReady) {
     return <div>Wczytywanie planu...</div>;
   }
 
-  if (!localPlan || !plan || !ruleset) {
+  if (!plan || !ruleset || !planId) {
     return <div>Nie znaleziono planu :(</div>;
   }
 
+  const updatePlan = (updatedPlan: Plan | undefined) => {
+    if (updatedPlan) {
+      savePlan(updatedPlan);
+    }
+  };
+
   return (
-    <div className='plan-page'>
+    <div className="plan-page">
       <DragDropContext
         onDragStart={(initial) => {
           if (initial.source.droppableId !== 'listing') {
@@ -74,56 +70,36 @@ export const PlanPage = () => {
           if (!result.destination) {
             return;
           }
-          const toColumn = parseInt(result.destination.droppableId);
+
+          const toColumn = parseInt(result.destination.droppableId, 10);
           const toIndex = result.destination.index;
+
           if (result.source.droppableId === 'listing') {
-            const course = Courses.findOne(result.draggableId.split('-')[1])!;
-            const newPlan = addCourseImpl(plan, course, toColumn, toIndex);
-            if (newPlan) {
-              setLocalPlan(newPlan);
+            const courseId = result.draggableId.split('-').slice(1).join('-');
+            const course = Courses.findOne(courseId);
+            if (!course) {
+              return;
             }
-            return addCourse.call({
-              planId,
-              courseId: course._id!,
-              toColumn,
-              toIndex,
-            });
-          }
-          const fromColumn = parseInt(result.source.droppableId);
-          const fromIndex = result.source.index;
-          if (result.destination.droppableId === 'trash') {
-            const newPlan = removeCourseImpl(plan, fromColumn, fromIndex);
-            if (newPlan) {
-              setLocalPlan(newPlan);
-            }
-            return removeCourse.call({ planId, fromColumn, fromIndex });
+            updatePlan(addCourseImpl(plan, course, toColumn, toIndex));
+            return;
           }
 
-          const newPlan = moveCourseImpl(
-            plan,
-            fromColumn,
-            toColumn,
-            fromIndex,
-            toIndex,
-          );
-          if (newPlan) {
-            setLocalPlan(newPlan);
+          const fromColumn = parseInt(result.source.droppableId, 10);
+          const fromIndex = result.source.index;
+
+          if (result.destination.droppableId === 'trash') {
+            updatePlan(removeCourseImpl(plan, fromColumn, fromIndex));
+            return;
           }
-          moveCourse.call({
-            planId,
-            fromColumn,
-            toColumn,
-            fromIndex,
-            toIndex,
-          });
+
+          updatePlan(
+            moveCourseImpl(plan, fromColumn, toColumn, fromIndex, toIndex),
+          );
         }}
       >
         <ListingWrapper showTrash={showTrash} />
-        <SemestersWrapper
-          courses={allCourses}
-          semesters={localPlan.semesters}
-        />
-        <RulesetSummary ruleset={ruleset} planId={localPlan._id!} />
+        <SemestersWrapper courses={allCourses} semesters={plan.semesters} />
+        <RulesetSummary ruleset={ruleset} planId={plan._id!} />
       </DragDropContext>
     </div>
   );

@@ -50,7 +50,7 @@ export const SemesterWrapper = React.memo(({
             <div className="ects">{value}</div>
             <div className="desc">Godzin {type} w semestrze</div>
           </div>
-        )}
+        ))}
       </div>
       <Droppable droppableId={semester.semesterNumber.toString()}>
         {(provided) => (

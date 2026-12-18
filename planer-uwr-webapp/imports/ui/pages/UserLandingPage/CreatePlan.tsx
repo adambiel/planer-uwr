@@ -8,7 +8,6 @@ import { Rulesets } from '../../../api/rulesets';
 
 export const CreatePlan = () => {
   const [planName, setPlanName] = useState('');
-  const [loadingId, setLoadingId] = useState<string | null>(null);
   const navigate = useNavigate();
 
   const rulesets = useTracker(() => {
@@ -17,7 +16,7 @@ export const CreatePlan = () => {
   });
 
   return (
-    <Card elevation={Elevation.TWO}>
+    <Card elevation={Elevation.TWO} style={{ minWidth: 300, maxWidth: 520 }}>
       <h2 style={{ textAlign: 'center', marginTop: 0 }}>Stwórz nowy plan</h2>
       <FormGroup label="Nazwa planu">
         <input
@@ -33,31 +32,25 @@ export const CreatePlan = () => {
       </FormGroup>
       <FormGroup label="Wybierz program studiów">
         {rulesets.map(({ name, semesterCount, _id }) => (
-          <Card key={_id}>
+          <Card key={_id} style={{ marginBottom: 8 }}>
             <h3>
               {name} - ({semesterCount} semestrów)
             </h3>
             <Button
-              disabled={
-                (_id !== loadingId && loadingId !== null) || planName.length < 4
-              }
-              loading={_id === loadingId}
+              disabled={planName.trim().length < 4 || !_id}
+              intent="primary"
               onClick={() => {
-                setLoadingId(_id!);
-                createPlan.call(
-                  { name: planName, rulesetId: _id! },
-                  (err, res) => {
-                    setLoadingId(null);
-                    if (err) {
-                      console.error(err);
-                    } else if (res) {
-                      navigate(`/plan/${res}`);
-                    }
-                  },
-                );
+                try {
+                  const id = createPlan({ name: planName.trim(), rulesetId: _id! });
+                  if (id) {
+                    navigate(`/plan/${id}`);
+                  }
+                } catch (error) {
+                  console.error('Nie udało się utworzyć planu.', error);
+                }
               }}
             >
-              Wybierz
+              Utwórz plan
             </Button>
           </Card>
         ))}

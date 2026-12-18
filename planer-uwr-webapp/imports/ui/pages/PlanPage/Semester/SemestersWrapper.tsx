@@ -54,6 +54,7 @@ export const SemestersWrapper = React.memo(({
               key={index}
               ects={0}
               totalEcts={0}
+              hours={{ 'ćw.': 0, 'wyk.': 0, 'inne': 0 }}
             />
           );
         }

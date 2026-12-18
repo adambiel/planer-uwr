@@ -1,26 +1,12 @@
 import { Meteor } from 'meteor/meteor';
-import { ServiceConfiguration } from 'meteor/service-configuration';
 
 import { Courses } from '/imports/api/courses';
 import { Rulesets } from '/imports/api/rulesets';
-import '/imports/api/accounts';
-import '/imports/api/plans';
 
 import { importCourses } from './import';
 import { bachelorRules, engineeringRules } from './rules';
 
 Meteor.startup(async () => {
-  ServiceConfiguration.configurations.upsert(
-    { service: 'github' },
-    {
-      $set: {
-        loginStyle: 'popup',
-        clientId: Meteor.settings.github?.clientId ?? process.env.GH_CLIENT_ID,
-        secret: Meteor.settings.github?.secret ?? process.env.GH_SECRET,
-      },
-    },
-  );
-
   if (Courses.find().count() === 0) {
     await importCourses();
   }
