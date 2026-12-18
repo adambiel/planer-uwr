@@ -8,8 +8,8 @@ recorded here.
 
 | PR | Branch | Status |
 |---:|---|---|
-| 001 | `chore/baseline-ci-and-status` | Accepted; Meteor tests blocked locally and configured in CI |
-| 002 | `spike/usos-api-discovery` | Not started |
+| 001 | `chore/baseline-ci-and-status` | Merged locally as `16e9401`; not pushed |
+| 002 | `spike/usos-api-discovery` | Ready for review; live UWr API request blocked by DNS, completeness unknown |
 | 003 | `feat/catalog-domain-v2` | Not started |
 | 004 | `feat/ii-catalog-adapter-v2` | Not started |
 | 005 | `feat/usos-api-importer` | Not started |
@@ -51,3 +51,25 @@ Actions workflow added in PR 001 runs it on Ubuntu 22.04 with Meteor release
 Independent read-only review completed with no remaining blockers. The reviewer
 confirmed that the Python test uses an isolated temporary file, verifies the
 updated record and preservation of unmatched data, and is discovered by CI.
+
+## PR 002: USOS API discovery
+
+- Official API documentation confirms anonymous `fac/search`, `courses/search`,
+  `courses/course`, and `terms_index` calls; `courses/search` is limited to 20
+  results per page and 100 per query. Faculty `course_count` is approximate, so
+  it cannot prove full-catalog completeness by itself.
+- One manual curl GET failed before HTTP with DNS error `Could not resolve host:
+  usosapps.uni.wroc.pl` (exit 6). Running `python3 -m usos_probe.probe` from
+  `planer-uwr-scraping/` made three sequential public GETs (two faculty searches
+  and `terms_index`); all failed DNS before HTTP and the probe exited 1. No
+  `fac_id`, HTTP status, result counts, or course responses were obtained.
+  Catalog completeness remains `unknown`.
+- `python3 -m unittest discover -s planer-uwr-scraping -p 'test_*.py' -v`:
+  passed, 6 tests; `python3 -m compileall -q planer-uwr-scraping`: passed.
+- The scraper and live probe were not run against other services. The probe is
+  read-only, sequential, rate-limited, capped at 100 course results per query,
+  and emits a report to stdout without importing data into the application.
+- Independent read-only review found no blockers. It verified the GET-only
+  behavior, request bounds, unknown/partial completeness handling, and offline
+  coverage for pagination, duplicate IDs, DNS errors, ambiguous unit matches,
+  and absence of OAuth parameters.
