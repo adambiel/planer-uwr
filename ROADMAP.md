@@ -26,7 +26,7 @@
 ### 1.1. Fakty z dostarczonego archiwum
 
 - Repozytorium w ZIP-ie ma katalog główny `planer-uwr-main/`; archiwum **nie zawiera katalogu `.git`**. Przed tworzeniem branchy trzeba więc utworzyć repozytorium Git albo sklonować upstream i zastosować patch bez logowania.
-- Frontend/backend: Meteor 2.16.0, React 17, TypeScript 4.1, MongoDB, Minimongo, `zod` w wersji beta 2.
+- Frontend/backend: Meteor release 2.16 (instalowany przez pakiet npm `meteor@2.16.0`), React 17, TypeScript 4.1, MongoDB, Minimongo, `zod` w wersji beta 2. Korekta identyfikatora release wynika z błędu Docker build: `METEOR@2.16.0` nie jest rozpoznawane przez Meteor tool; poprawny identyfikator to `METEOR@2.16`.
 - Runtime w `Dockerfile`: obraz buildera `node:14.17-slim`; `docker-compose.yml` używa `mongo:4.4`. To stary zestaw technologiczny. Nie aktualizuj go w tych samych PR-ach co ISIM; utwórz osobny etap modernizacji po stabilizacji testów.
 - Scraper informatyki jest w `planer-uwr-scraping/`, używa Scrapy i zapisuje `courses.json` oraz `offer.json`.
 - `imports/api/courses.ts` ma obecnie jeden liczbowy `id` i pola związane z informatyką: `courseType`, `effects`, `tags`, `owner`, `recommendedForFirstYear`, `source`, `semester`.

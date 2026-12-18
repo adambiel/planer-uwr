@@ -50,12 +50,16 @@ updates = [
     ("Równania różniczkowe 1", 7, ["45 (wyk.)", "30 (ćw.)"], True),
 ]
 
-if len(sys.argv) < 2:
-    print("Usage: python script.py <file_path>")
-    sys.exit(1)
+def main():
+    if len(sys.argv) < 2:
+        print("Usage: python script.py <file_path>")
+        sys.exit(1)
 
-file_path = sys.argv[1]
+    file_path = sys.argv[1]
 
-print(f"The file path provided is: {file_path}")
+    print(f"The file path provided is: {file_path}")
+    modify_ects_from_file(file_path, updates)
 
-modify_ects_from_file(file_path, updates)
+
+if __name__ == "__main__":
+    main()
