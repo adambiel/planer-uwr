@@ -12,7 +12,7 @@ recorded here.
 | 002 | `spike/usos-api-discovery` | Accepted and merged locally; API host unconfirmed, completeness unknown |
 | 002a | `spike/usosweb-html-discovery` | Accepted and merged locally; public HTML probe returned two pages, catalog completeness unknown |
 | 002b | `spike/usosweb-full-enumeration` | Accepted locally; 41 pages, 20,209 unique codes; user confirmed completeness for the observed 2026-12-20 catalog |
-| 003 | `feat/catalog-domain-v2` | Not started |
+| 003 | `feat/catalog-domain-v2` | Ready for acceptance; domain schemas and legacy adapter added; 9 server tests and build pass |
 | 004 | `feat/ii-catalog-adapter-v2` | Not started |
 | 005 | `feat/usos-api-importer` | Not started |
 | 006 | `feat/catalog-import-pipeline` | Not started |
@@ -136,6 +136,40 @@ updated record and preservation of unmatched data, and is discovered by CI.
   `git diff --check`: passed.
 - `docker compose --env-file .env.example config -q`, `docker build --check .`,
   and `docker build --tag planer-uwr-webapp:pr002b-test .`: passed.
+
+## PR 003: catalog domain v2
+
+- Added pure TypeScript/Zod schemas in `imports/domain/catalog/` for
+  source-qualified course, course edition, academic term, ECTS state, import
+  manifest, and snapshot. `parseCatalogSnapshot` checks global UID
+  uniqueness, manifest counts/provider, and course/term references.
+- Added `imports/api/catalog-compat.ts` to map the existing Informatics
+  `Course` type to the new course/edition records. The existing schema,
+  Mongo collection/index, plan storage, and UI contract are unchanged.
+- Added server test cases for namespaced IDs, ECTS unknown/estimated handling,
+  partial snapshot parsing, manifest count/reference errors, and legacy mapping.
+- `npm test --prefix planer-uwr-webapp`: blocked on host because `npm` is not
+  installed. The first container attempt also failed because the test
+  container had no MongoDB at `127.0.0.1:3001`. With an ephemeral local Mongo
+  replica set on port 3001, this Meteor test command passed: 9 server tests.
+  The volume supplies the final test source to the builder image:
+
+  ```bash
+  docker run --rm --network host \
+    --volume /home/adameczek/git/adamek/planer-uwr/planer-uwr-webapp/tests/main.ts:/home/appuser/planer-uwr-webapp/tests/main.ts:ro \
+    --workdir /home/appuser/planer-uwr-webapp \
+    --entrypoint /home/appuser/.meteor/meteor \
+    planer-uwr-webapp:pr003-builder test --once --driver-package meteortesting:mocha
+  ```
+
+  Meteor emitted a non-fatal warning that `ps` is unavailable; the client
+  tests require a browser driver and were not run.
+- `docker compose --env-file .env.example config -q`, `docker build --check .`,
+  `docker build --tag planer-uwr-webapp:pr003-test .`, and `git diff --check`:
+  passed.
+- Independent read-only review: no blockers. Reviewer confirmed global UID
+  uniqueness, reference/count checks, unknown ECTS semantics, and legacy
+  adapter compatibility.
 - After reviewing the full enumeration summary (41 HTTP 200 pages, terminal
   pagination reached, 20,209 unique codes matching the declared count, no
   cross-page duplicates), the user explicitly confirmed catalog completeness
