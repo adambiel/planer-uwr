@@ -15,7 +15,7 @@
 - Keep source provider IDs namespaced (`provider:externalId`). Never assume numeric IDs are globally unique.
 - Keep raw source data, normalized catalog data, program-specific classifications, and student plans as distinct layers.
 - Treat USOS ECTS simplification as an estimate unless independently verified. Missing data is `unknown`, never 0.
-- Scrape the public UWr USOSweb HTML catalog using the tested PR002b pagination. Record completeness separately for listing and detail pages; fail closed on partial snapshots. Do not treat historical API discovery as authorization to build an API client.
+- Scrape only the public USOSweb offer of Instytut Matematyczny for the USOS adapter (observed unit code `2812`). Other units have incompatible descriptions and must be excluded. Record listing/detail completeness separately and fail closed on partial snapshots. Do not treat historical API discovery as authorization to build an API client.
 - All import operations must be idempotent and preserve the last known-good catalog on failure.
 - Keep the rule evaluator pure TypeScript: no Meteor, MongoDB, React, filesystem, or network dependencies.
 - Version program requirements by cohort and record the official source for every rule. Draft rules are not official rules.
@@ -58,6 +58,6 @@ Stop and report rather than guess if:
 ## Current USOS ingestion decision
 - Current implementation direction is the public HTML catalog at `https://usosweb.uwr.edu.pl`, based on the bounded/full-list evidence recorded for PR002b in `docs/data-sources/usos-uwr.md`.
 - PR002 API research is historical context only. Do not implement API ingestion unless the user changes this decision.
-- PR002b confirmed the visible listing snapshot on 2026-12-20 (41 pages, 20,209 unique codes) after explicit user confirmation. This does not prove current detail-page selectors or later snapshots.
-- Before full detail crawling, run only a bounded smoke test and report its request count, delay, selectors, and outcome. A full crawl of roughly 20k details must be explicitly initiated; never run it as a test/CI side effect.
+- PR002b confirmed the whole visible catalog snapshot on 2026-12-20 (41 pages, 20,209 unique codes) after explicit user confirmation. PR005 is narrower: the public Mathematics Institute listing reported 261 courses on 2026-12-20, with 30 rows per page and dynamic offsets. This does not prove later snapshots.
+- Before detail crawling, run a bounded smoke test and report its request count, delay, fields, and outcome. Never run a full detail crawl automatically in tests/CI. The scraper CLI defaults to listing-only; detail requests require an explicit `--max-details` value capped at the observed 261-item list.
 - Preserve the exact source URL and observed values; unknown fields remain unknown.

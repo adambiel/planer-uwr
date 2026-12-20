@@ -62,7 +62,7 @@ Nie zakładaj, że powyższy audyt pozostaje prawdziwy po zmianach użytkownika.
 ### 2.1. MVP ISIM
 
 1. Jedna aplikacja obsługuje program ISIM oraz zachowane programy informatyczne.
-2. Katalog łączy co najmniej istniejące źródło Instytutu Informatyki i publiczne dane USOS UWr.
+2. Katalog łączy co najmniej istniejące źródło Instytutu Informatyki i publiczne dane z oferty Instytutu Matematycznego w USOSweb UWr.
 3. Przedmioty są wyszukiwalne według nazwy, semestru/edycji, źródła, dyscypliny i lokalnych tagów.
 4. Student może zbudować plan bez logowania. Plany są lokalne w przeglądarce; eksport/import JSON umożliwia backup i przenoszenie.
 5. Każdy przedmiot w planie wskazuje stabilny `courseUid`, a nie liczbowy ID lokalny dla dostawcy.
@@ -97,12 +97,14 @@ To świadoma zmiana koncepcji po PR002b. API pozostaje udokumentowane historyczn
 
 Pełna próba z 2026-12-20 użyła publicznej paginacji HTML z limitem 500 rekordów na stronę. Wykonała 41 sekwencyjnych GET-ów, wszystkie zwróciły HTTP 200; zebrała 20 209 unikalnych kodów, doszła do strony końcowej i nie wykryła duplikatów kodów między stronami. Użytkownik potwierdził kompletność tego zaobserwowanego snapshotu. Potwierdzenie nie przenosi się automatycznie na późniejsze uruchomienia.
 
-Probe odczytał listę kodów i nazw oraz sygnały paginacji. Nie dowodzi jeszcze, że strony szczegółów można stabilnie sparsować dla wszystkich rekordów, ani że późniejszy crawl szczegółów będzie kompletny. PR005 ma to zweryfikować. Nie twórz fałszywych szczegółów kursów ani ECTS.
+Probe odczytał listę kodów i nazw oraz sygnały paginacji. Nie dowodzi jeszcze, że strony szczegółów można stabilnie sparsować dla wszystkich rekordów, ani że późniejszy crawl szczegółów będzie kompletny. PR005 weryfikuje to dla Instytutu Matematycznego. Na próbce Analizy matematycznej 1 strona szczegółów zawierała kursowe wartości ECTS `0 LUB 5.00 LUB 11.00 (w zależności od programu)`, kilka cykli semestralnych, godziny i zaliczenie. Tych warunkowych wartości nie wolno spłaszczać do jednego ECTS; canonical ECTS pozostaje `unknown`. Nie twórz fałszywych szczegółów kursów ani ECTS.
 
 ### 3.3. Wymogi scrapera
 
+PR005 obejmuje tylko ofertę Instytutu Matematycznego: strona jednostki wskazuje kod `2812`, a publiczna akcja `method=faculty_organized&jed_org_kod=2812` zwróciła tytuł „Oferta przedmiotowa jednostki Instytut Matematyczny”. Opisy przedmiotów innych jednostek są niekompatybilne z tym importerem i muszą być odrzucone po nazwie/kodzie jednostki.
+
 1. Używaj wyłącznie publicznych stron HTTPS i ogranicz się do tego samego hosta przy przekierowaniach.
-2. Przechodź listę stron sekwencyjnie, waliduj URL kolejnej strony, monotoniczny offset, limit, status HTTP i zakończenie paginacji.
+2. Przechodź listę stron sekwencyjnie, waliduj URL kolejnej strony, monotoniczny offset (`tabef26_offset` w zaobserwowanej odpowiedzi), limit, status HTTP i zakończenie paginacji. Nie zakładaj, że parametr tabeli zawsze ma nazwę `tab0350`.
 3. Odróżnij kompletność listy od kompletności pobranych szczegółów. Manifest ma zawierać osobne liczniki i błędy dla obu etapów; brak dowodu oznacza `unknown` lub `partial`.
 4. Zapisuj stabilny kod/identyfikator, nazwę, URL źródłowy i tylko te pola szczegółów, które scraper rzeczywiście odczytał. ECTS, semestr/edycja i egzamin bez potwierdzonych danych są `unknown`/`null`.
 5. Ustaw jawny User-Agent, timeout, retry z backoffem, cache, niską współbieżność i opóźnienie co najmniej 1 s między żądaniami. Nie uruchamiaj wielkiego crawl’u przy starcie aplikacji.
@@ -523,7 +525,7 @@ Każdy branch: mały scope, jeden PR, testy, review, squash merge. Branch startu
 | 002b | `spike/usosweb-full-enumeration` | Spróbować przejść wszystkie strony publicznego katalogu HTML z kontrolą paginacji, liczności i ograniczeń żądań | `planer-uwr-scraping/usos_probe/`, `docs/data-sources/` | PR 002a |
 | 003 | `feat/catalog-domain-v2` | Dodać source-qualified Course, CourseEdition, AcademicTerm i import manifest; kompatybilność wsteczna | `imports/domain/catalog/`, `imports/api/`, walidatory | PR 002, 002a i 002b zaakceptowane; kontrakt na podstawie raportów |
 | 004 | `feat/ii-catalog-adapter-v2` | Przekształcić istniejący output Scrapy II do wspólnego modelu | `planer-uwr-scraping/`, fixtures | PR 003 |
-| 005 | `feat/usosweb-html-scraper` | Dodać scraper publicznego katalogu HTML USOSweb i idempotentny eksport canonical JSON z manifestem kompletności | `planer-uwr-scraping/usosweb/`, fixtures, `docs/data-sources/` | PR 002b + PR 003 |
+| 005 | `feat/usosweb-html-scraper` | Dodać scraper publicznej oferty Instytutu Matematycznego (unit code 2812), parsujący listę/opis/stronę przedmiotu i idempotentny eksport canonical JSON z manifestem | `planer-uwr-scraping/usosweb/`, fixtures, `docs/data-sources/` | PR 002b + PR 003 |
 | 006 | `feat/catalog-import-pipeline` | Walidacja manifestu i atomowy upsert do MongoDB; indeksy provider/uid; zachowanie ostatniego kompletnego katalogu | `server/imports/`, `imports/api/`, testy integracyjne | PR 004 + PR 005 |
 | 007 | `feat/plan-schema-v2` | Zmienić referencje planu na `courseUid`; migracja localStorage v1; export/import v2 | `imports/domain/plans/`, `imports/api/plans.ts`, landing page | PR 003 |
 | 008 | `feat/program-requirement-engine` | Czysty evaluator deklaratywnych reguł i adapter starych informatycznych rulesets | `imports/domain/programs/`, testy domenowe | PR 003 + PR 007 |
@@ -633,7 +635,7 @@ flowchart TD
 - Crawl list i szczegółów ma być sekwencyjny lub mieć bardzo niską współbieżność, opóźnienie co najmniej 1 s, timeout, cache, retry/backoff i możliwość wznowienia.
 - Generuj canonical snapshot + manifest z osobnymi licznikami list/detail, błędami i `complete|partial|unknown`. Nie oznaczaj snapshotu `complete`, jeśli brakuje choć jednej wymaganej strony lub szczegółu.
 - Zachowaj source URL i proweniencję. Nie wyprowadzaj ECTS ani semestru z nazw/heurystyk; brak danych to `unknown`.
-- Pełny crawl około 20 tys. szczegółów to osobna, jawnie uruchamiana operacja o znacznie większej liczbie żądań niż PR002b. Najpierw przedstaw oszacowanie, limity i wyniki ograniczonego smoke testu; nie odpalaj go automatycznie w testach/CI.
+- Zaobserwowana lista Instytutu Matematycznego miała 261 pozycji; pełny pobór ich szczegółów to około 261 żądań plus paginacja listy i wymaga osobnego, jawnego uruchomienia. Nie uruchamiaj go automatycznie w testach/CI. PR005 smoke test ogranicza się do najwyżej dwóch szczegółów; normalne CLI domyślnie nie pobiera szczegółów, a `--max-details` ma twardy limit 261 do czasu ponownego potwierdzenia większej listy.
 - Acceptance: parser ma testy offline na fixture’ach, smoke test potwierdza aktualny markup, a raport kompletności pokazuje co dokładnie zostało pobrane i co ewentualnie zawiodło.
 
 #### PR 006 — `feat/catalog-import-pipeline`
@@ -726,7 +728,7 @@ MVP jest ukończone dopiero gdy wszystkie poniższe punkty są spełnione:
 
 - [ ] Aplikacja buduje się od czystego checkoutu; dokładna komenda i log są zapisane.
 - [ ] Istniejące programy informatyczne nadal tworzą i oceniają plany poprawnie.
-- [ ] Scraper HTML USOSweb raportuje jawnie kompletność listy i stron szczegółów dla konkretnego snapshotu; częściowy crawl nie zastępuje ostatniego kompletnego katalogu.
+- [ ] Scraper publicznej oferty Instytutu Matematycznego w USOSweb raportuje jawnie kompletność listy i stron szczegółów dla konkretnego snapshotu; częściowy crawl nie zastępuje ostatniego kompletnego katalogu.
 - [ ] Scraper USOSweb korzysta wyłącznie z publicznych stron i nie pobiera prywatnych danych studenta.
 - [ ] Import danych jest idempotentny i nie nadpisuje ostatniego dobrego katalogu partial snapshotem.
 - [ ] ID providerów nie kolidują.
@@ -745,7 +747,7 @@ MVP jest ukończone dopiero gdy wszystkie poniższe punkty są spełnione:
 
 | Ryzyko / decyzja | Dlaczego | Co ma zrobić agent |
 |---|---|---|
-| Aktualność i kompletność HTML USOSweb | PR002b potwierdził snapshot 20 209 kodów z 2026-12-20, ale nie bieżące strony szczegółów ani przyszłe snapshoty | PR005 waliduje paginację i markup; rozdziela kompletność listy/szczegółów i zatrzymuje publikację przy brakach |
+| Aktualność i kompletność oferty IM w USOSweb | Na 2026-12-20 listing jednostki `2812` deklarował 261 pozycji; PR002b potwierdził osobno cały katalog | PR005 waliduje dynamiczną paginację i markup; raportuje oddzielnie listę/szczegóły, nie interpretuje deklarowanego licznika jako niezależnego dowodu |
 | Aktualność programu ISIM | publicznie dostępny program jest oznaczony jako obowiązujący od 2022 r. | Ustalić wersję właściwą dla rocznika 2025 i zmiany w uchwałach; nie zatwierdzać samodzielnie |
 | ECTS USOSweb | HTML może nie ujawniać ECTS albo może pokazywać wartość zależną od edycji | Zachować dokładnie zaobserwowaną wartość i URL; bez danych używać `unknown`, bez potwierdzenia nie traktować jej jako oficjalnej |
 | Klasyfikacja kursów | sama jednostka/nazwa nie wystarcza do rozpoznania kategorii programu | Proponować mapowania, wymagać jawnego źródła i ręcznej akceptacji |

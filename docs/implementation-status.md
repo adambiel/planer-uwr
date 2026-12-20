@@ -14,7 +14,7 @@ recorded here.
 | 002b | `spike/usosweb-full-enumeration` | Accepted locally; 41 pages, 20,209 unique codes; user confirmed completeness for the observed 2026-12-20 catalog |
 | 003 | `feat/catalog-domain-v2` | Accepted and merged locally as `5ffc98b`; not pushed |
 | 004 | `feat/ii-catalog-adapter-v2` | Accepted and merged locally as `178a78f`; not pushed; 18 offline tests and build checks pass; live scraper output unavailable |
-| 005 | `feat/usosweb-html-scraper` | Blocked before implementation: bounded detail-page smoke test returned no parseable course fields; PR002b list pagination still responds |
+| 005 | `feat/usosweb-html-scraper` | Ready for acceptance; 28 Python tests and Docker/build checks pass; 261-item IM list enumerated with completeness `unknown`; full detail crawl not run |
 | 006 | `feat/catalog-import-pipeline` | Not started |
 | 007 | `feat/plan-schema-v2` | Not started |
 | 008 | `feat/program-requirement-engine` | Not started |
@@ -212,13 +212,16 @@ updated record and preservation of unmatched data, and is discovered by CI.
 
 - User-directed project decision: use the public USOSweb HTML catalog as the USOS ingestion source, following the pagination tested in PR002b. The earlier API discovery remains historical evidence and is not the basis for PR005.
 - Evidence: the 2026-12-20 enumeration made 41 sequential GET requests (all HTTP 200), reached the terminal listing page, and collected 20,209 unique codes without cross-page duplicates. The user confirmed completeness for that observed snapshot only.
-- Remaining evidence gap: detail pages and their current selectors have not been comprehensively crawled. PR005 must use a bounded online smoke test first and report list/detail completeness separately. A full detail crawl is not part of this documentation change.
-- Roadmap branch name changed from `feat/usos-api-importer` to `feat/usosweb-html-scraper` to match the user-approved scope; no implementation branch has been created for PR005.
+- PR005 has since verified current detail selectors on a bounded Mathematics Institute sample and implemented separate list/detail completeness reporting. The unrun 261-item detail crawl remains explicit and bounded by the CLI cap.
+- The roadmap branch was renamed from `feat/usos-api-importer` to `feat/usosweb-html-scraper`; implementation is on that branch.
 
-## PR 005 preflight: current USOSweb detail markup
+## PR 005: USOSweb Mathematics Institute scraper
 
-- Branch `feat/usosweb-html-scraper` was created from current local `main`. No scraper implementation was started because the required bounded smoke test hit the stop condition in `AGENTS.md`.
-- Read-only smoke test on 2026-12-20 made six HTTPS GETs total: two listing pages and four detail-page requests, with a one-second pause before detail requests. All returned HTTP 200 on `usosweb.uwr.edu.pl`. No full listing enumeration or high-volume detail crawl was run.
-- The first listing page with `tab0350_limit=500` was 5,937,803 bytes and yielded a public detail URL. The detail response was about 39.5 KB and had a course-specific `<h1>`, but no `<table>`, `.table-infobox`, or `#table-info`; the word “ECTS” appeared only in the embedded catalog help text. No course ECTS/semester/exam value was established.
-- The detail page therefore does not match the previously assumed static table markup. Do not emit a complete catalog or infer missing fields from course codes. PR005 is blocked until a public, stable detail representation is identified and verified with a small sample.
-- Request sequence and observed results: (1) listing GET with `tab0350_offset=0&tab0350_limit=500&tab0350_order=2a1a`: HTTP 200, 5,937,803 bytes; (2) first returned detail URL for `prz_kod=26-FF-z1-e6-Hca`: HTTP 200, 39,547 bytes; (3) repeat listing GET with offset 0/limit 500/order 2a1a: HTTP 200; (4–6) three GETs to `https://usosweb.uwr.edu.pl/kontroler.php?_action=katalog2%2Fprzedmioty%2FpokazPrzedmiot&prz_kod=26-FF-z1-e6-Hca`: HTTP 200 each. The smoke used inline Python `urllib`, `Accept: text/html`, User-Agent `PlanerISIM-USOSweb-smoke/0.1 (read-only)`, and a 20-second timeout; it did not save or print full HTML.
+- User clarified the HTML fields to use: the listing row's short description and its separate “Strona przedmiotu” link; this compatibility applies only to Instytut Matematyczny. Other units are excluded.
+- Read-only discovery identified unit code `2812` and action `method=faculty_organized&jed_org_kod=2812`. On 2026-12-20 the listing declared 261 items, served 30 per page, and used a dynamic `tabef26_offset`/`tabef26_limit` continuation URL.
+- Bounded online CLI command from `planer-uwr-scraping/`: `python3 -m usosweb.scrape --max-pages 1 --max-details 2 --output /tmp/usosweb-pr005-smoke.json --cache-dir /tmp/usosweb-pr005-cache`. It returned HTTP 200 for one list page and two details; output had 30 courses, 4 editions, no errors, and manifest `partial` because only one of the list pages was requested. Canonical ECTS stayed `unknown`; source metadata retained observed raw ECTS text and term/hours/assessment fields.
+- Bounded list-only command from `planer-uwr-scraping/`: `python3 -m usosweb.scrape --max-pages 20 --max-details 0 --output /tmp/usosweb-pr005-math-list.json --cache-dir /tmp/usosweb-pr005-cache`. Result: 9 pages total (first page from cache, 8 network GETs), all HTTP 200; 261 unique codes matched the source's declared count, terminal page reached, no errors. Completeness remains `unknown` because the count is from the same source. No full detail run was performed.
+- Added `planer-uwr-scraping/usosweb/parser.py` and `scrape.py`: same-origin HTTPS, sequential requests, at least one-second inter-request delay, bounded retry/backoff, local persistent page cache, explicit detail limit, conservative manifest, atomic JSON output. Detail extraction keeps ECTS as raw conditional metadata and emits canonical ECTS as `unknown`.
+- Added small source-backed fixtures and ten offline tests in `planer-uwr-scraping/test_usosweb.py`. Full Python suite: `python3 -m unittest discover -s planer-uwr-scraping -p 'test_*.py' -v` passed, 28 tests. `--max-details` rejects values above 261.
+- Validation: `python3 -m compileall -q planer-uwr-scraping` passed; `docker compose --env-file .env.example config -q` passed; `docker build --check .` passed with no warnings; `docker build --tag planer-uwr-webapp:pr005-test .` passed; `git diff --check` passed.
+- Independent read-only review: no blockers after adding the hard 261-detail limit and exact unit-code matching. The full detail run for all 261 items was not run; users can try the scraper with `--max-details` capped at 261 and explicit invocation.

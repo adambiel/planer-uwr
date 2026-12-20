@@ -114,10 +114,26 @@ próby, a nie przyszłych zmian katalogu.
 
 Bieżącym źródłem danych USOS dla MVP jest publiczny katalog HTML USOSweb pod adresem wskazanym w tym raporcie. PR002b przeszedł wszystkie 41 stron listy (20 209 unikalnych kodów) w dniu 2026-12-20, a użytkownik potwierdził kompletność tego snapshotu. To potwierdzenie jest historyczne i nie dowodzi kompletności kolejnych uruchomień ani poprawności parsera stron szczegółów. PR005 ma dodać scraper HTML; API opisane wyżej pozostaje wynikiem wcześniejszego discovery i nie jest implementowane.
 
-Pełny scrape stron szczegółów może wymagać około 20 tys. żądań. Przed takim uruchomieniem wymagany jest ograniczony smoke test, oszacowanie obciążenia i jawny raport. Nie uruchamiaj pełnego crawl’u automatycznie w testach ani CI.
+Pełny scrape stron szczegółów całego katalogu może wymagać około 20 tys. żądań; to nie jest zakres PR005, który ogranicza się do oferty Instytutu Matematycznego (261 pozycji w obserwacji 2026-12-20). PR005 wymaga jawnego limitu (maksymalnie 261 na podstawie zaobserwowanej listy) dla żądań szczegółów i nie uruchamia ich automatycznie w testach ani CI.
 
-## PR005 preflight: detail-page blocker (2026-12-20)
+## PR005: oferta Instytutu Matematycznego (2026-12-20)
 
-A bounded read-only smoke test made two GETs to the public list and four GETs to detail pages (six total; one-second pause before detail requests). Every response was HTTP 200 from `usosweb.uwr.edu.pl`. The first list GET used `tab0350_offset=0&tab0350_limit=500&tab0350_order=2a1a` and returned 5,937,803 bytes; the second list GET also returned 200. The first detail URL for `prz_kod=26-FF-z1-e6-Hca` returned 39,547 bytes. Three further GETs used `https://usosweb.uwr.edu.pl/kontroler.php?_action=katalog2%2Fprzedmioty%2FpokazPrzedmiot&prz_kod=26-FF-z1-e6-Hca`; all returned 200. The detail page had the matching course title in `<h1>`, but no `<table>`, `.table-infobox`, or `#table-info`. “ECTS” occurred only in embedded generic help text. This sample did not establish any course-specific ECTS, semester, or exam value. Requests used a 20-second timeout and User-Agent `PlanerISIM-USOSweb-smoke/0.1 (read-only)`; full HTML was not saved.
+Użytkownik wskazał, że opisy zgodne z tym importerem są tylko w przedmiotach Instytutu Matematycznego. Strona jednostki zwróciła kod `2812`; jej link „Prowadzone przedmioty” prowadzi do `method=faculty_organized&jed_org_kod=2812`. Odpowiedź listy miała tytuł „Oferta przedmiotowa jednostki Instytut Matematyczny”, deklarowała 261 pozycji, a pierwsza strona zawierała 30 wierszy. Link `next-page-url` używał `tabef26_offset`/`tabef26_limit`, więc nazwa offsetu tabeli zależy od renderowanej strony.
 
-PR005 implementation is blocked before parser work: current public detail markup does not expose the expected fields in the fetched HTML. Do not launch the full details crawl or infer metadata from course codes. A bounded investigation must first establish a public, stable way to read course-specific details. The list pagination still returned HTTP 200; this smoke test did not rerun its full 41-page enumeration.
+Ograniczony smoke test scrapera wykonał jeden GET listy IM i dwa GET-y szczegółów IM; wszystkie odpowiedzi były HTTP 200. Dodatkowe GET-y discovery potwierdziły stronę jednostki i akcję jej oferty. W wierszach znaleziono krótki opis oraz osobny link „Strona przedmiotu”. Dla `28-MT-S-oAnMat1` strona szczegółów zawierała m.in. kod, nazwę, jednostkę, skrócony opis, kilka cykli semestralnych, godziny i zaliczenie. Pole „Punkty ECTS i inne” zwracało `0 LUB 5.00 LUB 11.00 (w zależności od programu)`, dlatego importer zachowuje surowy tekst w metadanych i ustawia canonical ECTS na `unknown`. Wiersze innych jednostek są odrzucane.
+
+Uruchomiono ograniczony scraper `python3 -m usosweb.scrape --max-pages 1 --max-details 2 --output /tmp/usosweb-pr005-smoke.json --cache-dir /tmp/usosweb-pr005-cache`; wynik: 30 pozycji listy, 2 pobrane szczegóły, 4 edycje, manifest `partial` (lista ograniczona do jednej strony). Pełny przebieg samej listy dla jednostki IM wykonał 9 GET-ów (pierwsza strona z cache, 8 świeżych), wszystkie HTTP 200; wynik: 261 unikalnych kodów przy liczniku 261, terminalna strona osiągnięta, brak błędów. Manifest pozostaje `unknown`, ponieważ licznik pochodzi z tego samego HTML. Nie pobrano wszystkich 261 stron szczegółów.
+
+Uruchomienie PR005 z katalogu `planer-uwr-scraping/`:
+
+```bash
+# Pełna lista IM, bez pobierania szczegółów
+python3 -m usosweb.scrape --max-pages 20 --max-details 0 \
+  --output output/usosweb-mathematics.json
+
+# Ograniczony smoke test: najwyżej dwa szczegóły
+python3 -m usosweb.scrape --max-pages 20 --max-details 2 \
+  --output output/usosweb-mathematics-smoke.json
+```
+
+Cache HTML jest lokalny w `output/usosweb-cache`; użyj `--refresh-cache`, by ominąć cache. `--max-details` jest ograniczone do 261, na podstawie zaobserwowanego stanu listy z 2026-12-20. Pełne pobranie wszystkich szczegółów nadal wymaga jawnego uruchomienia z limitem i weryfikacji manifestu.
