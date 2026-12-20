@@ -540,7 +540,8 @@ Każdy branch: mały scope, jeden PR, testy, review, squash merge. Branch startu
 | 001 | `chore/baseline-ci-and-status` | Potwierdzić build/test, dodać CI i log statusu, zachować aktualne zachowanie | `.github/workflows`, testy, `docs/` | Start z `main` |
 | 002 | `spike/usos-api-discovery` | Udowodnić sposób wyszukiwania jednostek i kompletność katalogu USOS UWr; raport + fixtures | `planer-uwr-scraping/usos_probe/`, `docs/data-sources/` | PR 001 |
 | 002a | `spike/usosweb-html-discovery` | Sprawdzić ograniczonym probe’em publiczną paginację HTML katalogu USOSweb jako alternatywę dla niedostępnego hosta API | `planer-uwr-scraping/usos_probe/`, `docs/data-sources/` | PR 002 |
-| 003 | `feat/catalog-domain-v2` | Dodać source-qualified Course, CourseEdition, AcademicTerm i import manifest; kompatybilność wsteczna | `imports/domain/catalog/`, `imports/api/`, walidatory | PR 002 i 002a zaakceptowane; kontrakt na podstawie raportów |
+| 002b | `spike/usosweb-full-enumeration` | Spróbować przejść wszystkie strony publicznego katalogu HTML z kontrolą paginacji, liczności i ograniczeń żądań | `planer-uwr-scraping/usos_probe/`, `docs/data-sources/` | PR 002a |
+| 003 | `feat/catalog-domain-v2` | Dodać source-qualified Course, CourseEdition, AcademicTerm i import manifest; kompatybilność wsteczna | `imports/domain/catalog/`, `imports/api/`, walidatory | PR 002, 002a i 002b zaakceptowane; kontrakt na podstawie raportów |
 | 004 | `feat/ii-catalog-adapter-v2` | Przekształcić istniejący output Scrapy II do wspólnego modelu | `planer-uwr-scraping/`, fixtures | PR 003 |
 | 005 | `feat/usos-api-importer` | Dodać importer USOS zgodny z potwierdzonym discovery; idempotentny eksport canonical JSON | `planer-uwr-scraping/usos/` | PR 002 + PR 002a + PR 003 |
 | 006 | `feat/catalog-import-pipeline` | Walidacja manifestu i atomowy upsert do MongoDB; indeksy provider/uid; zachowanie ostatniego kompletnego katalogu | `server/imports/`, `imports/api/`, testy integracyjne | PR 004 + PR 005 |
@@ -560,6 +561,7 @@ flowchart TD
   P1[001 baseline + CI]
   P2[002 USOS discovery]
   P2a[002a USOSweb HTML discovery]
+  P2b[002b USOSweb full enumeration]
   P3[003 catalog domain v2]
   P4[004 II adapter]
   P5[005 USOS importer]
@@ -571,7 +573,7 @@ flowchart TD
   P11[011 ISIM requirements UI]
   P12[012 E2E + docs]
   P13[013 runtime modernization spike]
-  MAIN --> P1 --> P2 --> P2a --> P3
+  MAIN --> P1 --> P2 --> P2a --> P2b --> P3
   P3 --> P4
   P3 --> P5
   P4 --> P6
@@ -620,6 +622,14 @@ flowchart TD
 - Raportuj licznik widoczny w HTML, paginację, liczbę odczytanych/unikalnych kodów i powtórzenia linków. Nie oznaczaj katalogu jako kompletnego, jeśli probe nie przejdzie wszystkich stron i nie uzgodni liczności.
 - Dodaj testy offline parsera i limitów. Nie implementuj importu produkcyjnego ani nie zapisuj katalogu do aplikacji.
 - Acceptance: wykazano, że publiczne strony i stabilne identyfikatory da się odczytać ograniczonym probe’em, a status kompletności pozostaje jawny.
+
+#### PR 002b — `spike/usosweb-full-enumeration`
+
+- Wykonaj sekwencyjną próbę przejścia publicznych stron HTML katalogu z limitem do 500 rekordów na stronę, co najwyżej 100 stron i co najmniej sekundową przerwą między GET-ami.
+- Wymagaj HTTPS, blokuj przekierowania poza tym samym hostem i sprawdzaj monotoniczny offset oraz limit w URL-u następnej strony.
+- Raportuj liczbę stron, statusy HTTP, liczbę unikalnych kodów, duplikaty, deklarowany licznik i skrót zbioru kodów. Nie archiwizuj pełnych opisów przedmiotów.
+- Nawet po dojściu do końca widocznej paginacji pozostaw katalog `unknown`, dopóki licznik nie zostanie niezależnie zweryfikowany.
+- Acceptance: pełna próba albo dokładnie udokumentowany blocker; nigdy nie wyciągaj kompletności z samego HTML.
 
 #### PR 003 — `feat/catalog-domain-v2`
 

@@ -91,3 +91,21 @@ więc nie stanowi dowodu kompletności. Probe zgłasza `partial`, kiedy widzi
 dalsze strony, a po zakończeniu widocznej paginacji zgłasza `unknown` bez
 niezależnej weryfikacji. To tylko spike dostępności i parsowania; nie jest to
 produkcyjny scraper ani importer.
+
+## Pełna widoczna enumeracja HTML — spike 002b
+
+Katalog zaakceptował `tab0350_limit=500`; pojedynczy GET strony z tym limitem
+zwrócił HTTP 200, 500 unikalnych kodów i offset następnej strony równy 500.
+Pełny probe `planer-uwr-scraping/usos_probe/html_enumerate.py` wykonał 41
+sekwencyjnych GET-ów z sekundową przerwą. Wszystkie zwróciły HTTP 200. Probe
+doszedł do strony końcowej, zebrał 20 209 unikalnych kodów przy liczniku HTML
+20 209 i nie wykrył powtórzeń kodów między stronami. Każda pozycja zawierała
+też powtórzony link do tej samej karty przedmiotu.
+
+To jest dowód, że widoczną paginację da się przejść przy stanie katalogu z
+2026-12-20. Probe samodzielnie raportuje `catalog_completeness: unknown`, bo
+licznik HTML nie jest niezależnym źródłem. Po przeglądzie raportu użytkownik
+jawnie potwierdził kompletność tego zaobserwowanego snapshotu 2026-12-20 na
+podstawie pełnego przejścia 41 stron, zgodności liczności 20 209 i braku
+powtórzeń między stronami. To ludzkie potwierdzenie dotyczy stanu w chwili
+próby, a nie przyszłych zmian katalogu.

@@ -9,8 +9,9 @@ recorded here.
 | PR | Branch | Status |
 |---:|---|---|
 | 001 | `chore/baseline-ci-and-status` | Merged locally as `16e9401`; not pushed |
-| 002 | `spike/usos-api-discovery` | Ready for review; API host unconfirmed, completeness unknown |
-| 002a | `spike/usosweb-html-discovery` | In progress; public HTML probe returned two pages, catalog completeness unknown |
+| 002 | `spike/usos-api-discovery` | Accepted and merged locally; API host unconfirmed, completeness unknown |
+| 002a | `spike/usosweb-html-discovery` | Accepted and merged locally; public HTML probe returned two pages, catalog completeness unknown |
+| 002b | `spike/usosweb-full-enumeration` | Accepted locally; 41 pages, 20,209 unique codes; user confirmed completeness for the observed 2026-12-20 catalog |
 | 003 | `feat/catalog-domain-v2` | Not started |
 | 004 | `feat/ii-catalog-adapter-v2` | Not started |
 | 005 | `feat/usos-api-importer` | Not started |
@@ -111,3 +112,33 @@ updated record and preservation of unmatched data, and is discovered by CI.
 - This probe is only a discovery spike. The public page’s HTML count and
   pagination have not been independently reconciled; do not treat it as a
   complete catalog or use it for production import.
+
+## PR 002b: full visible USOSweb HTML enumeration
+
+- Added `planer-uwr-scraping/usos_probe/html_enumerate.py`. It requests 500
+  catalog items per page sequentially, allows at most 100 pages, waits at least
+  one second between GETs by default, uses a 30-second timeout, requires HTTPS,
+  blocks cross-origin/non-HTTPS redirects, and validates same-host pagination
+  offsets before following them. It keeps course codes in memory and prints a
+  summary plus a SHA-256 digest; it does not save descriptions or a catalog.
+- First checked the site's 500-item option with one anonymous GET: HTTP 200,
+  5,948,055 HTML bytes, 500 unique codes, and a next-page URL at offset 500.
+- Full command from `planer-uwr-scraping/`: `python3 -m
+  usos_probe.html_enumerate`. Result: 41 GETs, all HTTP 200; the terminal page
+  had no next-page URL; declared count 20,209; 20,209 unique course codes;
+  20,209 repeated secondary course links; no duplicate codes across pages;
+  count matched the declared value. Course-code SHA-256:
+  `a17712f83c8cdb2fd6195fc944dc3bf4e687523ed63caa84c7322e95fd3ee0d8`.
+  `enumeration_status` is `pagination_exhausted`; `catalog_completeness`
+  remains `unknown` because the HTML count is not independent verification.
+- `python3 -m unittest discover -s . -p 'test_*.py' -v` from
+  `planer-uwr-scraping/`: passed, 14 tests. `python3 -m compileall -q .` and
+  `git diff --check`: passed.
+- `docker compose --env-file .env.example config -q`, `docker build --check .`,
+  and `docker build --tag planer-uwr-webapp:pr002b-test .`: passed.
+- After reviewing the full enumeration summary (41 HTTP 200 pages, terminal
+  pagination reached, 20,209 unique codes matching the declared count, no
+  cross-page duplicates), the user explicitly confirmed catalog completeness
+  on 2026-12-20. This is a human acceptance of the observed snapshot. The
+  probe itself remains conservative and reports `catalog_completeness: unknown`
+  without that human decision; future catalog changes require a new run.
