@@ -14,7 +14,7 @@ recorded here.
 | 002b | `spike/usosweb-full-enumeration` | Accepted locally; 41 pages, 20,209 unique codes; user confirmed completeness for the observed 2026-12-20 catalog |
 | 003 | `feat/catalog-domain-v2` | Accepted and merged locally as `5ffc98b`; not pushed |
 | 004 | `feat/ii-catalog-adapter-v2` | Accepted and merged locally as `178a78f`; not pushed; 18 offline tests and build checks pass; live scraper output unavailable |
-| 005 | `feat/usosweb-html-scraper` | Ready for acceptance; 28 Python tests and Docker/build checks pass; 261-item IM list enumerated with completeness `unknown`; full detail crawl not run |
+| 005 | `feat/usosweb-html-scraper` | Accepted and merged locally as `0444696`; not pushed; 28 Python tests and build checks pass; full 261-detail crawl not run |
 | 006 | `feat/catalog-import-pipeline` | Not started |
 | 007 | `feat/plan-schema-v2` | Not started |
 | 008 | `feat/program-requirement-engine` | Not started |
