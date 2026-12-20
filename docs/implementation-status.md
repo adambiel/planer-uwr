@@ -12,7 +12,7 @@ recorded here.
 | 002 | `spike/usos-api-discovery` | Accepted and merged locally; API host unconfirmed, completeness unknown |
 | 002a | `spike/usosweb-html-discovery` | Accepted and merged locally; public HTML probe returned two pages, catalog completeness unknown |
 | 002b | `spike/usosweb-full-enumeration` | Accepted locally; 41 pages, 20,209 unique codes; user confirmed completeness for the observed 2026-12-20 catalog |
-| 003 | `feat/catalog-domain-v2` | Ready for acceptance; domain schemas and legacy adapter added; 9 server tests and build pass |
+| 003 | `feat/catalog-domain-v2` | Accepted and merged locally as `5ffc98b`; not pushed |
 | 004 | `feat/ii-catalog-adapter-v2` | Not started |
 | 005 | `feat/usos-api-importer` | Not started |
 | 006 | `feat/catalog-import-pipeline` | Not started |
