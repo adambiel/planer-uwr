@@ -13,7 +13,7 @@ recorded here.
 | 002a | `spike/usosweb-html-discovery` | Accepted and merged locally; public HTML probe returned two pages, catalog completeness unknown |
 | 002b | `spike/usosweb-full-enumeration` | Accepted locally; 41 pages, 20,209 unique codes; user confirmed completeness for the observed 2026-12-20 catalog |
 | 003 | `feat/catalog-domain-v2` | Accepted and merged locally as `5ffc98b`; not pushed |
-| 004 | `feat/ii-catalog-adapter-v2` | Ready for acceptance; 18 offline tests, adapter CLI, compileall, Compose validation, and Docker build pass; live scraper output unavailable |
+| 004 | `feat/ii-catalog-adapter-v2` | Accepted and merged locally as `178a78f`; not pushed; 18 offline tests and build checks pass; live scraper output unavailable |
 | 005 | `feat/usos-api-importer` | Not started |
 | 006 | `feat/catalog-import-pipeline` | Not started |
 | 007 | `feat/plan-schema-v2` | Not started |
