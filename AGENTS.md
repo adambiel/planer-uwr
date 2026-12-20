@@ -15,12 +15,12 @@
 - Keep source provider IDs namespaced (`provider:externalId`). Never assume numeric IDs are globally unique.
 - Keep raw source data, normalized catalog data, program-specific classifications, and student plans as distinct layers.
 - Treat USOS ECTS simplification as an estimate unless independently verified. Missing data is `unknown`, never 0.
-- Do not silently drop catalog records because of API pagination limits. Record completeness and fail closed on partial snapshots.
+- Scrape the public UWr USOSweb HTML catalog using the tested PR002b pagination. Record completeness separately for listing and detail pages; fail closed on partial snapshots. Do not treat historical API discovery as authorization to build an API client.
 - All import operations must be idempotent and preserve the last known-good catalog on failure.
 - Keep the rule evaluator pure TypeScript: no Meteor, MongoDB, React, filesystem, or network dependencies.
 - Version program requirements by cohort and record the official source for every rule. Draft rules are not official rules.
 - Preserve local plans and provide schema-versioned migration/export/import.
-- Keep all public API calls read-only, throttled, cached, and respectful of source terms.
+- Keep public HTML scraping read-only, throttled, cached, same-origin, and respectful of source terms. Never bypass login, CAPTCHA, or access controls; do not launch a full high-volume detail crawl automatically.
 
 ## Agent coordination
 - Read-only research may run concurrently.
@@ -48,9 +48,16 @@
 
 ## Stop conditions
 Stop and report rather than guess if:
-- USOS cannot provide a provably complete catalog through supported public endpoints;
+- The public HTML catalog structure/pagination changes or a requested scrape cannot establish a complete snapshot;
 - the applicable ISIM curriculum version for the target cohort is ambiguous;
 - an official rule cannot be mapped to a source document/page/table;
 - a migration could lose a user plan;
 - the build cannot be reproduced and no defensible fix is known;
 - a task would require credentials, personal student data, bypassing access controls, or production writes.
+
+## Current USOS ingestion decision
+- Current implementation direction is the public HTML catalog at `https://usosweb.uwr.edu.pl`, based on the bounded/full-list evidence recorded for PR002b in `docs/data-sources/usos-uwr.md`.
+- PR002 API research is historical context only. Do not implement API ingestion unless the user changes this decision.
+- PR002b confirmed the visible listing snapshot on 2026-12-20 (41 pages, 20,209 unique codes) after explicit user confirmation. This does not prove current detail-page selectors or later snapshots.
+- Before full detail crawling, run only a bounded smoke test and report its request count, delay, selectors, and outcome. A full crawl of roughly 20k details must be explicitly initiated; never run it as a test/CI side effect.
+- Preserve the exact source URL and observed values; unknown fields remain unknown.

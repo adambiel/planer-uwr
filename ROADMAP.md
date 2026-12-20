@@ -12,8 +12,8 @@
 2. Nie przepisuj aplikacji od zera. W pierwszej wersji zachowaj istniejący Meteor + React + TypeScript + MongoDB + Python/Scrapy.
 3. Nie mieszaj przebudowy modelu domenowego z dużą aktualizacją Meteora/Node/MongoDB. Modernizację runtime'u zaplanuj osobno po dodaniu testów regresyjnych.
 4. Nie zgaduj danych programu ISIM. Wymagania, ekwiwalencje, limity wariantów i ECTS muszą być pozyskane z oficjalnych dokumentów właściwych dla rocznika studenta, zapisane z pochodzeniem i ręcznie zweryfikowane przed oznaczeniem reguł jako oficjalne.
-5. Nie zakładaj, że `courses/search` zwraca cały katalog. Dokumentacja USOS ogranicza jedno zapytanie do 100 wyników. Import musi raportować kompletność i nie może po cichu pomijać wyników.
-6. Nie zapisuj sekretów, tokenów, haseł ani danych osobowych do repozytorium. Publiczne endpointy USOS odpytywać wyłącznie metodami GET, z ograniczoną równoległością i cache.
+5. Katalog USOS UWr pobieraj z publicznego HTML USOSweb zgodnie ze sprawdzoną paginacją z PR002b. Snapshot potwierdzony przez użytkownika dotyczy wyłącznie stanu z 2026-12-20; każde nowe pobranie musi ponownie raportować paginację, liczby i kompletność.
+6. Nie zapisuj sekretów, haseł ani danych osobowych do repozytorium. Publiczny scraper HTML ma używać HTTPS, ograniczonej częstotliwości, cache i wyłącznie publicznie dostępnych stron; nie omijaj logowania, CAPTCHA ani kontroli dostępu.
 7. Nie usuwaj działającej obsługi informatyki. Planer ma obsługiwać co najmniej istniejące programy informatyczne oraz nowy ISIM.
 8. Nie dopisuj `courseType`/`effects` USOS-owym przedmiotom na siłę. Klasyfikacja programu jest warstwą lokalną, niezależną od surowych danych źródłowych.
 9. Nie traktuj braku ECTS, informacji o egzaminie lub semestrze jako zera albo wartości domyślnej. Używaj `unknown`/`null` i wyjaśniaj, czego brakuje.
@@ -81,56 +81,37 @@ Nie zakładaj, że powyższy audyt pozostaje prawdziwy po zmianach użytkownika.
 
 ---
 
-## 3. Zweryfikowane fakty USOS i strategia pozyskiwania katalogu
+## 3. Zweryfikowane fakty USOSweb i strategia scrapowania HTML
 
-### 3.1. Instalacja UWr
+### 3.1. Wybrane źródło
 
-Używaj instalacji UWr:
+Źródłem katalogu USOS UWr dla MVP jest publiczny katalog HTML:
 
 ```text
-https://usosapps.uni.wroc.pl
+https://usosweb.uwr.edu.pl/kontroler.php?_action=katalog2%2Fprzedmioty%2FszukajPrzedmiotu
 ```
 
-Lista oficjalnych instalacji USOS wskazuje Uniwersytet Wrocławski pod tym adresem; wpis podaje wersję instalacji 7.0.4.0-2a z datą 2024-07-03. Dokumentacja główna (`apps.usos.edu.pl`) jest serwerem dokumentacyjnym/mother server, a nie adresem do odpytywania produkcyjnych danych uczelni. W kodzie trzymaj base URL w konfiguracji i nie koduj go w wielu miejscach.
+To świadoma zmiana koncepcji po PR002b. API pozostaje udokumentowane historycznie w `docs/data-sources/usos-uwr.md`, ale nie jest zależnością implementacyjną PR005. Nie dodawaj klienta USOS API ani nie próbuj ponownie zgadywać hosta API w ramach tego zakresu.
 
-### 3.2. Metody przydatne do prototypu
+### 3.2. Co wykazał PR002b
 
-Ścieżki metod (do wywoływania względem base URL UWr):
+Pełna próba z 2026-12-20 użyła publicznej paginacji HTML z limitem 500 rekordów na stronę. Wykonała 41 sekwencyjnych GET-ów, wszystkie zwróciły HTTP 200; zebrała 20 209 unikalnych kodów, doszła do strony końcowej i nie wykryła duplikatów kodów między stronami. Użytkownik potwierdził kompletność tego zaobserwowanego snapshotu. Potwierdzenie nie przenosi się automatycznie na późniejsze uruchomienia.
 
-- `GET /services/fac/search` — znajdź jednostki po nazwie/kodzie. `lang` i `query` są wymagane. Wartości `num`/`start` obsługują paginację; max 20 wyników na stronę i 100 na zapytanie.
-- `GET /services/fac/faculty` — szczegóły konkretnej jednostki po `fac_id`.
-- `GET /services/fac/subfaculties_deep` — lista identyfikatorów wszystkich jednostek potomnych dla `fac_id`.
-- `GET /services/courses/search` — anonimowe wyszukiwanie przedmiotów. Parametry obejmują `lang`, opcjonalne `name`, `fac_id`, `fac_deep`, `fields`, `num` (max 20), `start`; API zwraca `next_page`, ale nie zwróci więcej niż 100 wyników dla jednego zapytania.
-- `GET /services/courses/course` — anonimowe szczegóły kursu. `course_id` może być listą ID rozdzieloną `|`; `fields` wybiera pola.
-- `GET /services/courses/courses` — szczegóły wielu znanych kursów; nie służy do odkrywania nieznanych ID.
-- `GET /services/courses/course_edition` — dane konkretnej edycji kursu w semestrze; dokumentacja oznacza Consumer/Token jako opcjonalne, ale pola użytkownika/grup mogą wymagać tokenu. Prototyp ma sprawdzić, które neutralne pola są dostępne anonimowo.
-- `GET /services/terms/terms_index` — lista terminów akademickich; obsługuje `term_type=semester` i `active_only`. Dokumentacja wymaga SSL, więc używaj HTTPS.
-- `GET /services/terms/term` — szczegóły terminu, m.in. nazwa, daty i status aktywności.
+Probe odczytał listę kodów i nazw oraz sygnały paginacji. Nie dowodzi jeszcze, że strony szczegółów można stabilnie sparsować dla wszystkich rekordów, ani że późniejszy crawl szczegółów będzie kompletny. PR005 ma to zweryfikować. Nie twórz fałszywych szczegółów kursów ani ECTS.
 
-Wyszukiwanie kursów i szczegóły `courses/course` w dokumentacji mają `Consumer: ignored`, `Token: ignored`, a więc nie wymagają OAuth ani klucza. `course_edition` ma Consumer/Token opcjonalne. Nie implementuj metod wymagających tokenu.
+### 3.3. Wymogi scrapera
 
-### 3.3. Krytyczne ograniczenie kompletności
+1. Używaj wyłącznie publicznych stron HTTPS i ogranicz się do tego samego hosta przy przekierowaniach.
+2. Przechodź listę stron sekwencyjnie, waliduj URL kolejnej strony, monotoniczny offset, limit, status HTTP i zakończenie paginacji.
+3. Odróżnij kompletność listy od kompletności pobranych szczegółów. Manifest ma zawierać osobne liczniki i błędy dla obu etapów; brak dowodu oznacza `unknown` lub `partial`.
+4. Zapisuj stabilny kod/identyfikator, nazwę, URL źródłowy i tylko te pola szczegółów, które scraper rzeczywiście odczytał. ECTS, semestr/edycja i egzamin bez potwierdzonych danych są `unknown`/`null`.
+5. Ustaw jawny User-Agent, timeout, retry z backoffem, cache, niską współbieżność i opóźnienie co najmniej 1 s między żądaniami. Nie uruchamiaj wielkiego crawl’u przy starcie aplikacji.
+6. Sprawdź warunki użycia i atrybucję przed publiczną redystrybucją opisów. Ogranicz przechowywanie długich opisów do minimum potrzebnego aplikacji.
+7. Zachowaj ostatni poprawny snapshot. Nie promuj wyników partial do kompletnego katalogu i nie traktuj deklarowanego licznika HTML jako niezależnego dowodu.
 
-`courses/search` zwraca maksymalnie 20 wyników na stronę i maksymalnie 100 wyników dla pojedynczego zapytania. `next_page=true` nie gwarantuje, że można pobrać cały duży katalog przez kolejne offsety. Dlatego:
+### 3.4. Historyczne discovery API
 
-1. Pierwszą implementacją ma być diagnostyczny spike, a nie importer produkcyjny.
-2. Spike musi znaleźć jednostkę Instytutu Matematycznego i Instytutu Informatyki, pobrać ich statystyki/jednostki podrzędne, wykonać kilka zapytań i zapisać raport.
-3. Raport ma podać liczbę znalezionych pozycji, liczbę unikalnych `course_id`, informacje `next_page`, powtórzenia, odpowiedzi HTTP i sposób uzyskania listy.
-4. Agent ma sprawdzić, czy wyszukiwanie bez `name`, `fac_id` + `fac_deep`, rozbicie zapytań lub listy jednostek pozwalają zbudować listę kursów kompletną względem wiarygodnego licznika. Nie zakładaj, że rozbicie po literach działa, dopóki nie zostanie udowodnione testem.
-5. Jeśli API nie umożliwi pełnego katalogu: przedstaw udokumentowaną alternatywę — publiczny katalog USOSweb/HTML, jeśli jest dostępny bez logowania i pozwala pozyskać identyfikatory, albo kontrolowany import CSV/JSON. Nie obchodź logowania, CAPTCHA ani kontroli dostępu.
-6. Importer ma mieć status kompletności (`complete`, `partial`, `unknown`) i nigdy nie zastępować kompletnego katalogu częściowym zbiorem.
-
-### 3.4. Zachowanie importera
-
-- Ogranicz równoległość do 1–2 requestów; dodaj timeout, retry z backoffem, cache, User-Agent identyfikujący projekt i logi.
-- Nie wysyłaj requestów przy każdym uruchomieniu frontendu. Import to oddzielna komenda/etap wdrożenia.
-- Przechowuj snapshot raw JSON oraz manifest importu (źródło, data, liczby rekordów, ostrzeżenia, hash plików).
-- Import do MongoDB idempotentny: upsert po `uid`; nie czyść całej kolekcji przy błędzie.
-- Nowy snapshot publikuje się atomowo po walidacji. Jeżeli pobranie jest niekompletne albo schema validation failuje, pozostaw poprzedni aktywny katalog.
-- ECTS w `courses/course` to `ects_credits_simplified` — dokumentacja ostrzega, że wartość może się różnić dla programu, semestru i wariantu. Nie traktuj jej jako wiążącej. ECTS może być `unknown`, `source-estimate` lub ręcznie zweryfikowane.
-- USOS wymienia prawa autorskie do danych nawet jeśli są publiczne. Zachowuj URL źródłowy, minimalizuj kopiowanie długich opisów, dodaj atrybucję i zweryfikuj warunki użycia przed publicznym udostępnieniem pełnych danych.
-
----
+PR002 wykazał, że host API `usosapps.uni.wroc.pl` nie rozwiązywał się w badanym środowisku, a ścieżka `/services/fac/search` na hoście WWW zwróciła HTTP 404. Szczegóły dokumentacji API i wykonanych prób pozostają w `docs/data-sources/usos-uwr.md` jako kontekst historyczny. Nie uzasadniają one użycia API w MVP.
 
 ## 4. Architektura docelowa
 
@@ -140,13 +121,13 @@ Wyszukiwanie kursów i szczegóły `courses/course` w dokumentacji mają `Consum
 flowchart TD
   subgraph Sources[Źródła]
     II[Scrapy: oferta Instytutu Informatyki]
-    USOS[USOS API UWr]
+    USOS[Publiczny HTML USOSweb UWr]
     Manual[Kontrolowane poprawki / ręczny import]
   end
 
   subgraph Ingestion[Ingestion offline]
     IIAdapter[II adapter + walidacja]
-    USOSAdapter[USOS API client + adapter]
+    USOSAdapter[Scraper HTML + adapter]
     Snapshot[Raw snapshots + manifest]
     Normalize[Normalizacja + deduplikacja]
   end
@@ -272,8 +253,8 @@ planer-uwr-main/
 
 ### 4.4. Konfiguracja
 
-- `USOS_API_BASE_URL=https://usosapps.uni.wroc.pl` jako konfiguracja ingestion; nie udostępniaj jej do edycji użytkownikowi końcowemu.
-- `USOS_FACULTY_CONFIG`/plik YAML/JSON z nazwami i ID jednostek potwierdzonymi przez spike. Nie hardcoduj `fac_id` przed uzyskaniem rzeczywistej wartości.
+- `USOSWEB_BASE_URL=https://usosweb.uwr.edu.pl` jako konfiguracja ingestion; ścieżka katalogu ma być ustawiana centralnie.
+- Paginacja ma bazować na linkach/atrybutach rzeczywiście odczytanych z HTML i walidowanych względem hosta źródła; nie hardcoduj listy 41 stron ani liczności 20 209 jako stałych bieżącego katalogu.
 - Pliki importu mają jawny format i wersję schema.
 - Nie trzymaj wygenerowanych pełnych danych źródłowych w Git bez oceny praw do redystrybucji; fixture testowe powinny być małe, anonimizowane (tu nie ma danych osobowych), i zgodne z warunkami źródła.
 
@@ -489,15 +470,14 @@ Dodać w dokumentacji prosty proces dla opiekuna projektu: poprawianie klasyfika
 - Rozszerz `.github/workflows/` o: walidację Python, testy Python, TypeScript/testy domenowe, build Docker (jeśli CI ma na to zasoby).
 - Nie deklaruj, że build działa, jeśli nie uruchomiono go i nie zapisano kodu wyjścia.
 
-### 8.2. Testy importera USOS
+### 8.2. Testy scrapera HTML USOSweb
 
-- Fixture tests: parser JSON prawidłowych odpowiedzi i brakujących pól.
-- Test paginacji: `start`, `next_page`, max 20, limit 100.
-- Test duplikatów po kursach z wielu jednostek.
-- Test braku wyników/HTTP 4xx/5xx/timeout/rate limiting.
-- Test kompletności: import status `partial` nie może zastąpić aktywnego katalogu `complete`.
-- Contract testy zapytań anonymnych; nie wymagaj API key.
-- Oddziel testy online (opcjonalne, ręczne/nightly) od deterministycznych testów offline.
+- Fixture tests parsera listy i stron szczegółów, w tym brakujących pól i zmiany markup.
+- Test paginacji HTML: offsety monotoniczne, limit, URL następnej strony, koniec listy i blokada przekierowań poza host.
+- Test duplikatów, błędnych kodów i rozdzielenia kompletności listy od szczegółów.
+- Test HTTP 4xx/5xx, timeoutów, retry/backoff i ograniczeń częstości bez wykonywania dużego crawl’u.
+- Test manifestu: `partial`/`unknown` nie może zastąpić aktywnego kompletnego snapshotu.
+- Oddziel deterministyczne testy offline od ręcznego, ograniczonego smoke testu online; pełny crawl wymaga jawnego uruchomienia i raportu.
 
 ### 8.3. Testy modelu i reguł
 
@@ -543,7 +523,7 @@ Każdy branch: mały scope, jeden PR, testy, review, squash merge. Branch startu
 | 002b | `spike/usosweb-full-enumeration` | Spróbować przejść wszystkie strony publicznego katalogu HTML z kontrolą paginacji, liczności i ograniczeń żądań | `planer-uwr-scraping/usos_probe/`, `docs/data-sources/` | PR 002a |
 | 003 | `feat/catalog-domain-v2` | Dodać source-qualified Course, CourseEdition, AcademicTerm i import manifest; kompatybilność wsteczna | `imports/domain/catalog/`, `imports/api/`, walidatory | PR 002, 002a i 002b zaakceptowane; kontrakt na podstawie raportów |
 | 004 | `feat/ii-catalog-adapter-v2` | Przekształcić istniejący output Scrapy II do wspólnego modelu | `planer-uwr-scraping/`, fixtures | PR 003 |
-| 005 | `feat/usos-api-importer` | Dodać importer USOS zgodny z potwierdzonym discovery; idempotentny eksport canonical JSON | `planer-uwr-scraping/usos/` | PR 002 + PR 002a + PR 003 |
+| 005 | `feat/usosweb-html-scraper` | Dodać scraper publicznego katalogu HTML USOSweb i idempotentny eksport canonical JSON z manifestem kompletności | `planer-uwr-scraping/usosweb/`, fixtures, `docs/data-sources/` | PR 002b + PR 003 |
 | 006 | `feat/catalog-import-pipeline` | Walidacja manifestu i atomowy upsert do MongoDB; indeksy provider/uid; zachowanie ostatniego kompletnego katalogu | `server/imports/`, `imports/api/`, testy integracyjne | PR 004 + PR 005 |
 | 007 | `feat/plan-schema-v2` | Zmienić referencje planu na `courseUid`; migracja localStorage v1; export/import v2 | `imports/domain/plans/`, `imports/api/plans.ts`, landing page | PR 003 |
 | 008 | `feat/program-requirement-engine` | Czysty evaluator deklaratywnych reguł i adapter starych informatycznych rulesets | `imports/domain/programs/`, testy domenowe | PR 003 + PR 007 |
@@ -564,7 +544,7 @@ flowchart TD
   P2b[002b USOSweb full enumeration]
   P3[003 catalog domain v2]
   P4[004 II adapter]
-  P5[005 USOS importer]
+  P5[005 USOSweb HTML scraper]
   P6[006 import pipeline]
   P7[007 plan schema v2]
   P8[008 rules engine]
@@ -646,13 +626,15 @@ flowchart TD
 - Testy fixtures dla obu plików i niepoprawnych wierszy.
 - Acceptance: dane informatyczne w UI mają te same nazwy/ECTS/semestrowe źródła co przed zmianą.
 
-#### PR 005 — `feat/usos-api-importer`
+#### PR 005 — `feat/usosweb-html-scraper`
 
-- Zaimplementuj client z base URL config, timeout, retry/backoff, cache, rate limit i testami offline.
-- Implementuj wyłącznie ścieżkę potwierdzoną w PR 002.
-- Generuj canonical snapshot + manifest z `complete|partial|unknown`, liczbami i błędami.
-- Zachowaj informacje `ects_credits_simplified` jako estymację, nie oficjalne ECTS.
-- Acceptance: importer odtwarza fixtures deterministycznie i nie wymaga OAuth.
+- Zaimplementuj scraper publicznego katalogu HTML w `planer-uwr-scraping/usosweb/`, używając sprawdzonej paginacji z PR002b; nie dodawaj klienta API.
+- Najpierw przygotuj fixtures i parser stron listy oraz szczegółów. Ograniczony smoke test online ma potwierdzić aktualne selektory szczegółów przed pełnym crawl’em.
+- Crawl list i szczegółów ma być sekwencyjny lub mieć bardzo niską współbieżność, opóźnienie co najmniej 1 s, timeout, cache, retry/backoff i możliwość wznowienia.
+- Generuj canonical snapshot + manifest z osobnymi licznikami list/detail, błędami i `complete|partial|unknown`. Nie oznaczaj snapshotu `complete`, jeśli brakuje choć jednej wymaganej strony lub szczegółu.
+- Zachowaj source URL i proweniencję. Nie wyprowadzaj ECTS ani semestru z nazw/heurystyk; brak danych to `unknown`.
+- Pełny crawl około 20 tys. szczegółów to osobna, jawnie uruchamiana operacja o znacznie większej liczbie żądań niż PR002b. Najpierw przedstaw oszacowanie, limity i wyniki ograniczonego smoke testu; nie odpalaj go automatycznie w testach/CI.
+- Acceptance: parser ma testy offline na fixture’ach, smoke test potwierdza aktualny markup, a raport kompletności pokazuje co dokładnie zostało pobrane i co ewentualnie zawiodło.
 
 #### PR 006 — `feat/catalog-import-pipeline`
 
@@ -721,7 +703,7 @@ flowchart TD
 ### 10.1. Role
 
 - **Orchestrator (główny Codex):** pilnuje ROADMAP, tworzy/aktualizuje branch plan, wybiera kolejny PR, integruje wyniki, nie pozwala agentom przeskakiwać zależności.
-- **USOS researcher:** tylko analiza read-only w PR 002; potwierdza endpoints, coverage, pola, przykładowe odpowiedzi.
+- **USOSweb source researcher:** read-only analiza publicznego HTML; potwierdza paginację listy, selektory szczegółów, pola, request count i ograniczenia kompletności. PR002 API pozostaje tylko kontekstem historycznym.
 - **Program researcher:** tylko analiza read-only; porównuje oficjalny program i cohort 2025, tworzy rejestr wymagań, nie zmienia kodu silnika.
 - **Catalog worker:** implementuje jeden branch związany z modelem/importem; nie zmienia wymagań ISIM ani UI poza kontraktem.
 - **Rules worker:** implementuje wyłącznie silnik i testy domenowe; nie edytuje importerów.
@@ -744,8 +726,8 @@ MVP jest ukończone dopiero gdy wszystkie poniższe punkty są spełnione:
 
 - [ ] Aplikacja buduje się od czystego checkoutu; dokładna komenda i log są zapisane.
 - [ ] Istniejące programy informatyczne nadal tworzą i oceniają plany poprawnie.
-- [ ] USOS importer ma udowodnioną, jawnie opisaną kompletność (albo wybrany jawny fallback); nie ma nieudokumentowanego obcięcia do 100 wyników.
-- [ ] Import z USOS jest anonimowy i nie pobiera prywatnych danych studenta.
+- [ ] Scraper HTML USOSweb raportuje jawnie kompletność listy i stron szczegółów dla konkretnego snapshotu; częściowy crawl nie zastępuje ostatniego kompletnego katalogu.
+- [ ] Scraper USOSweb korzysta wyłącznie z publicznych stron i nie pobiera prywatnych danych studenta.
 - [ ] Import danych jest idempotentny i nie nadpisuje ostatniego dobrego katalogu partial snapshotem.
 - [ ] ID providerów nie kolidują.
 - [ ] ECTS i egzamin mają provenance/unknown semantics.
@@ -763,9 +745,9 @@ MVP jest ukończone dopiero gdy wszystkie poniższe punkty są spełnione:
 
 | Ryzyko / decyzja | Dlaczego | Co ma zrobić agent |
 |---|---|---|
-| Kompletność katalogu USOS | `courses/search` ma limit 100 wyników na zapytanie | Udowodnić kompletność albo zaproponować alternatywę; zatrzymać PR 005 przy braku dowodu |
+| Aktualność i kompletność HTML USOSweb | PR002b potwierdził snapshot 20 209 kodów z 2026-12-20, ale nie bieżące strony szczegółów ani przyszłe snapshoty | PR005 waliduje paginację i markup; rozdziela kompletność listy/szczegółów i zatrzymuje publikację przy brakach |
 | Aktualność programu ISIM | publicznie dostępny program jest oznaczony jako obowiązujący od 2022 r. | Ustalić wersję właściwą dla rocznika 2025 i zmiany w uchwałach; nie zatwierdzać samodzielnie |
-| ECTS USOS | `ects_credits_simplified` może się różnić dla programu/edycji | Oznaczyć jako estymację lub unknown; nie używać jako oficjalnej wartości bez weryfikacji |
+| ECTS USOSweb | HTML może nie ujawniać ECTS albo może pokazywać wartość zależną od edycji | Zachować dokładnie zaobserwowaną wartość i URL; bez danych używać `unknown`, bez potwierdzenia nie traktować jej jako oficjalnej |
 | Klasyfikacja kursów | sama jednostka/nazwa nie wystarcza do rozpoznania kategorii programu | Proponować mapowania, wymagać jawnego źródła i ręcznej akceptacji |
 | Prawa do danych | dokumentacja USOS wspomina o copyright danych publicznych | Zminimalizować replikację opisów; sprawdzić warunki użycia przed publicznym wdrożeniem |
 | Runtime | Node 14/Mongo 4.4/Meteor 2.16 są stare | osobny ADR i upgrade po testach, bez mieszania z funkcjami ISIM |

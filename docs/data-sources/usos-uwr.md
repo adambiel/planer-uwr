@@ -1,12 +1,12 @@
-# USOS UWr: discovery API i kompletność katalogu
+# USOS UWr: decyzja źródłowa HTML i historyczne discovery API
 
-## Wniosek na dzień audytu
+## Wniosek i stan dowodów
 
-**Kompletność katalogu: nieudowodniona (`unknown`).** Host API wymieniony na liście instalacji (`usosapps.uni.wroc.pl`) nie rozwiązuje się w testowanym środowisku, a próba `/services/fac/search` na nowszym hoście WWW (`usosweb.uwr.edu.pl`) zwróciła HTTP 404 z Nginx. Nie otrzymano danych jednostek, liczników ani kursów. Host WWW nie został potwierdzony jako host API.
+**Bieżąca kompletność katalogu: `unknown`.** Użytkownik potwierdził kompletność snapshotu listy zaobserwowanego 2026-12-20 (20 209 unikalnych kodów po przejściu 41 stron). To potwierdzenie nie opisuje stanu katalogu w późniejszym terminie ani stron szczegółów.
 
-Nie zapisujemy `fac_id` ani przykładowych kursów, bo nie uzyskaliśmy odpowiedzi z instalacji UWr. Nie należy uruchamiać importera katalogu na podstawie tego raportu.
+Historyczne próby API: host `usosapps.uni.wroc.pl` nie rozwiązywał się w testowanym środowisku, a próba `/services/fac/search` na hoście WWW zwróciła HTTP 404. Szczegóły są poniżej. API nie jest bieżącym kierunkiem ingestion.
 
-## Źródła i kontrakt API
+## Historyczne discovery API (nie jest bieżącym kierunkiem implementacji)
 
 - [USOS API: wydziały i jednostki](https://apps.usos.edu.pl/developers/api/services/fac/): `fac/search` wymaga `lang` i `query`; wynik ma `items` i `next_page`; `num` ma limit 20, a jedno zapytanie nie zwraca więcej niż 100 wyników. `fac/faculty` udostępnia `stats.course_count`, ale dokumentacja określa statystyki jako przybliżone i potencjalnie `null`. `fac/subfaculties_deep` zwraca potomne ID bez jednostki głównej.
 - [USOS API: kursy](https://apps.usos.edu.pl/developers/api/services/courses/): anonimowe `courses/search` akceptuje `fac_id` i `fac_deep`; limit wynosi 20 na stronę i 100 na zapytanie. `courses/course` ignoruje OAuth. `course_edition` dopuszcza opcjonalne OAuth; probe pyta wyłącznie o `course|term`, bez pól użytkownika, uczestników ani ocen. `ects_credits_simplified` jest uproszczone i nie stanowi wiążącej wartości ECTS.
@@ -25,7 +25,7 @@ Uruchomienie z katalogu `planer-uwr-scraping/`:
 python -m usos_probe.probe
 ```
 
-Instalację można wskazać przez `USOS_API_BASE_URL` lub `--base-url`; timeout można zmienić przez `--timeout`. Nie przekazuj tokenów ani danych prywatnych. Zachowaj JSON raportu wraz z komendą i datą, a przed udostępnieniem sprawdź, czy nie zawiera pól opisowych, których redystrybucja jest ograniczona.
+Historyczny probe API przyjmuje `USOS_API_BASE_URL` lub `--base-url`; to nie jest konfiguracja bieżącego scrapera HTML. Timeout można zmienić przez `--timeout`. Nie przekazuj tokenów ani danych prywatnych. Zachowaj JSON raportu wraz z komendą i datą, a przed udostępnieniem sprawdź, czy nie zawiera pól opisowych, których redystrybucja jest ograniczona.
 
 ## Próba online
 
@@ -66,9 +66,9 @@ Wynik: HTTP 404, `server: nginx`. DNS hosta WWW działa, ale ten endpoint API ni
 
 ## Co jest potrzebne, aby rozstrzygnąć kompletność
 
-Uruchomić probe z hosta, który może rozwiązać i połączyć się z instalacją UWr, zachować odpowiedzi/statusy i porównać liczbę unikalnych `course_id` z wiarygodnym dokładnym licznikiem. Jeśli taki licznik lub pełna enumeracja nie są dostępne, wynik pozostaje `unknown` i trzeba uzgodnić kontrolowany CSV/JSON albo inne jawne źródło. Nie należy próbować obchodzić logowania, CAPTCHA ani ograniczeń API.
+To była rekomendacja po PR002 i została zastąpiona decyzją projektową po PR002b: PR005 ma użyć publicznego HTML USOSweb. Zachowano ten akapit w części historycznej, aby odróżnić pierwotny wynik od aktualnego kierunku.
 
-## Publiczny katalog HTML USOSweb — spike 002a
+## Bieżące źródło ingestion: publiczny katalog HTML USOSweb — spike 002a
 
 Anonimowy GET do publicznego wyszukiwania przedmiotów:
 
@@ -109,3 +109,9 @@ jawnie potwierdził kompletność tego zaobserwowanego snapshotu 2026-12-20 na
 podstawie pełnego przejścia 41 stron, zgodności liczności 20 209 i braku
 powtórzeń między stronami. To ludzkie potwierdzenie dotyczy stanu w chwili
 próby, a nie przyszłych zmian katalogu.
+
+## Decyzja projektu po PR002b
+
+Bieżącym źródłem danych USOS dla MVP jest publiczny katalog HTML USOSweb pod adresem wskazanym w tym raporcie. PR002b przeszedł wszystkie 41 stron listy (20 209 unikalnych kodów) w dniu 2026-12-20, a użytkownik potwierdził kompletność tego snapshotu. To potwierdzenie jest historyczne i nie dowodzi kompletności kolejnych uruchomień ani poprawności parsera stron szczegółów. PR005 ma dodać scraper HTML; API opisane wyżej pozostaje wynikiem wcześniejszego discovery i nie jest implementowane.
+
+Pełny scrape stron szczegółów może wymagać około 20 tys. żądań. Przed takim uruchomieniem wymagany jest ograniczony smoke test, oszacowanie obciążenia i jawny raport. Nie uruchamiaj pełnego crawl’u automatycznie w testach ani CI.

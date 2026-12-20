@@ -14,7 +14,7 @@ recorded here.
 | 002b | `spike/usosweb-full-enumeration` | Accepted locally; 41 pages, 20,209 unique codes; user confirmed completeness for the observed 2026-12-20 catalog |
 | 003 | `feat/catalog-domain-v2` | Accepted and merged locally as `5ffc98b`; not pushed |
 | 004 | `feat/ii-catalog-adapter-v2` | Accepted and merged locally as `178a78f`; not pushed; 18 offline tests and build checks pass; live scraper output unavailable |
-| 005 | `feat/usos-api-importer` | Not started |
+| 005 | `feat/usosweb-html-scraper` | Not started; project direction changed from API to public HTML after PR002b evidence |
 | 006 | `feat/catalog-import-pipeline` | Not started |
 | 007 | `feat/plan-schema-v2` | Not started |
 | 008 | `feat/program-requirement-engine` | Not started |
@@ -207,3 +207,10 @@ updated record and preservation of unmatched data, and is discovered by CI.
 - Independent read-only review: no blockers. Reviewer confirmed source-backed
   fixture fidelity, deterministic source/semester edition IDs, preserved
   classification/legacy metadata, and conservative completeness/ECTS handling.
+
+## Decision update: USOS ingestion source
+
+- User-directed project decision: use the public USOSweb HTML catalog as the USOS ingestion source, following the pagination tested in PR002b. The earlier API discovery remains historical evidence and is not the basis for PR005.
+- Evidence: the 2026-12-20 enumeration made 41 sequential GET requests (all HTTP 200), reached the terminal listing page, and collected 20,209 unique codes without cross-page duplicates. The user confirmed completeness for that observed snapshot only.
+- Remaining evidence gap: detail pages and their current selectors have not been comprehensively crawled. PR005 must use a bounded online smoke test first and report list/detail completeness separately. A full detail crawl is not part of this documentation change.
+- Roadmap branch name changed from `feat/usos-api-importer` to `feat/usosweb-html-scraper` to match the user-approved scope; no implementation branch has been created for PR005.
