@@ -1,0 +1,8 @@
+{
+  "courses": [
+    {"name": "intentionally malformed test row"}
+  ],
+  "offer": [
+    {"id": "not-an-integer"}
+  ]
+}

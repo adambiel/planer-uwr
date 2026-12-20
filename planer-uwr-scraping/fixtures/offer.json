@@ -1,0 +1,17 @@
+[
+  {
+    "id": 2500,
+    "name": "Advanced Data Mining",
+    "courseType": 39,
+    "recommendedForFirstYear": false,
+    "owner": 50,
+    "effects": [],
+    "tags": [8, 21, 7],
+    "status": "IN_VOTE",
+    "semester": "l",
+    "url": "/offer/2500-advanced-data-mining/",
+    "isOwnerActive": true,
+    "ects": "6",
+    "exam": "Yes"
+  }
+]

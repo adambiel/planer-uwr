@@ -13,7 +13,7 @@ recorded here.
 | 002a | `spike/usosweb-html-discovery` | Accepted and merged locally; public HTML probe returned two pages, catalog completeness unknown |
 | 002b | `spike/usosweb-full-enumeration` | Accepted locally; 41 pages, 20,209 unique codes; user confirmed completeness for the observed 2026-12-20 catalog |
 | 003 | `feat/catalog-domain-v2` | Accepted and merged locally as `5ffc98b`; not pushed |
-| 004 | `feat/ii-catalog-adapter-v2` | Not started |
+| 004 | `feat/ii-catalog-adapter-v2` | Ready for acceptance; 18 offline tests, adapter CLI, compileall, Compose validation, and Docker build pass; live scraper output unavailable |
 | 005 | `feat/usos-api-importer` | Not started |
 | 006 | `feat/catalog-import-pipeline` | Not started |
 | 007 | `feat/plan-schema-v2` | Not started |
@@ -136,6 +136,12 @@ updated record and preservation of unmatched data, and is discovered by CI.
   `git diff --check`: passed.
 - `docker compose --env-file .env.example config -q`, `docker build --check .`,
   and `docker build --tag planer-uwr-webapp:pr002b-test .`: passed.
+- After reviewing the full enumeration summary (41 HTTP 200 pages, terminal
+  pagination reached, 20,209 unique codes matching the declared count, no
+  cross-page duplicates), the user explicitly confirmed catalog completeness
+  on 2026-12-20. This is a human acceptance of the observed snapshot. The
+  probe itself remains conservative and reports `catalog_completeness: unknown`
+  without that human decision; future catalog changes require a new run.
 
 ## PR 003: catalog domain v2
 
@@ -170,9 +176,34 @@ updated record and preservation of unmatched data, and is discovered by CI.
 - Independent read-only review: no blockers. Reviewer confirmed global UID
   uniqueness, reference/count checks, unknown ECTS semantics, and legacy
   adapter compatibility.
-- After reviewing the full enumeration summary (41 HTTP 200 pages, terminal
-  pagination reached, 20,209 unique codes matching the declared count, no
-  cross-page duplicates), the user explicitly confirmed catalog completeness
-  on 2026-12-20. This is a human acceptance of the observed snapshot. The
-  probe itself remains conservative and reports `catalog_completeness: unknown`
-  without that human decision; future catalog changes require a new run.
+
+## PR 004: Informatics Scrapy catalog adapter
+
+- Added `planer-uwr-scraping/catalog_adapter.py`, a standard-library-only,
+  offline adapter for existing `courses.json` and `offer.json`. It emits a
+  catalog v2 snapshot plus separate `localClassifications` and `legacyMetadata`
+  arrays. Source semester labels remain unchanged; no normalized academic term
+  is fabricated. Missing ECTS is `unknown`/`null`, and snapshot completeness
+  remains `unknown` because the Scrapy outputs do not carry a completeness
+  manifest.
+- The fixtures use two source-backed examples observed through bounded public
+  GETs on 2026-12-20: `courses` ID 4496 (ECTS 1) and `offer` ID 2500 (ECTS 6).
+  An intentionally malformed fixture tests rejected rows. No full scraper was
+  run. Local `output/courses.json` and `output/offer.json` are absent and
+  ignored by Git.
+- The same limited source checks found the current detail pages use
+  `.table-infobox`; existing spiders still query `#table-info`. This PR does
+  not change spiders, so a fresh full Scrapy run remains unverified and may
+  fail at those selectors.
+- `python3 -m unittest discover -s planer-uwr-scraping -p 'test_*.py' -v`:
+  passed, 18 tests. `python3 -m compileall -q planer-uwr-scraping`: passed.
+- `docker compose --env-file .env.example config -q`, `docker build --check .`,
+  `docker build --tag planer-uwr-webapp:pr004-test .`, and `git diff --check`:
+  passed. Docker check reported no warnings.
+- `python3 catalog_adapter.py --courses fixtures/courses.json --offer
+  fixtures/offer.json` from `planer-uwr-scraping/`: passed; emitted 2 courses,
+  2 editions, 0 fabricated academic terms, ECTS values 1 and 6, and an
+  `unknown` completeness manifest.
+- Independent read-only review: no blockers. Reviewer confirmed source-backed
+  fixture fidelity, deterministic source/semester edition IDs, preserved
+  classification/legacy metadata, and conservative completeness/ECTS handling.
