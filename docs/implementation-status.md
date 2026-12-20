@@ -10,6 +10,7 @@ recorded here.
 |---:|---|---|
 | 001 | `chore/baseline-ci-and-status` | Merged locally as `16e9401`; not pushed |
 | 002 | `spike/usos-api-discovery` | Ready for review; API host unconfirmed, completeness unknown |
+| 002a | `spike/usosweb-html-discovery` | In progress; public HTML probe returned two pages, catalog completeness unknown |
 | 003 | `feat/catalog-domain-v2` | Not started |
 | 004 | `feat/ii-catalog-adapter-v2` | Not started |
 | 005 | `feat/usos-api-importer` | Not started |
@@ -78,3 +79,35 @@ updated record and preservation of unmatched data, and is discovered by CI.
   behavior, request bounds, unknown/partial completeness handling, and offline
   coverage for pagination, duplicate IDs, DNS errors, ambiguous unit matches,
   and absence of OAuth parameters.
+
+## PR 002a: public USOSweb HTML discovery
+
+- Added `planer-uwr-scraping/usos_probe/html_probe.py`, a GET-only probe with a
+  maximum of three pages, a 10-second default timeout, and a 250 ms delay
+  between requests. It extracts course codes, visible names, the HTML-declared
+  element count, and the next-page URL. Duplicate detail links for a code are
+  counted and collapsed.
+- The first public page returned HTTP 200 and declared 20,209 elements, with
+  30 elements per page and an explicit next-page URL. A two-page run returned
+  HTTP 200 for both requests, parsed 60 unique course codes, observed 60
+  secondary duplicate links, and found more pages. Completeness is therefore
+  `partial`; no full-catalog claim is made.
+- The live run was:
+  `python3 -c 'from usos_probe.html_probe import run_probe; r=run_probe(max_pages=2); print({k:r[k] for k in ("request_count","declared_elements_count","parsed_course_count","unique_course_count","duplicate_course_link_count","duplicate_course_codes","has_more_pages","catalog_completeness")}); print("http_statuses:", [x["http_status"] for x in r["requests"]]); print("errors:", [x["error"] for x in r["requests"]])'`
+  from `planer-uwr-scraping/`; result: 2 requests, statuses `[200, 200]`,
+  declared count 20,209, unique count 60, `has_more_pages: true`,
+  `catalog_completeness: partial`.
+- `python3 -m unittest discover -s . -p 'test_*.py' -v` from
+  `planer-uwr-scraping/`: passed, 10 tests. `python3 -m compileall -q .` and
+  `git diff --check`: passed.
+- `docker compose --env-file .env.example config -q`: passed;
+  `docker build --check .`: passed with no warnings;
+  `docker build --tag planer-uwr-webapp:pr002a-test .`: passed.
+- Independent review identified that the HTML-declared count cannot prove
+  completeness by itself. The probe was changed to report `partial` when
+  another page is indicated and `unknown` after the visible pagination ends;
+  an offline test now verifies it never promotes the HTML count to `complete`.
+- Reviewer re-review: no remaining blockers.
+- This probe is only a discovery spike. The public page’s HTML count and
+  pagination have not been independently reconciled; do not treat it as a
+  complete catalog or use it for production import.

@@ -67,3 +67,27 @@ Wynik: HTTP 404, `server: nginx`. DNS hosta WWW działa, ale ten endpoint API ni
 ## Co jest potrzebne, aby rozstrzygnąć kompletność
 
 Uruchomić probe z hosta, który może rozwiązać i połączyć się z instalacją UWr, zachować odpowiedzi/statusy i porównać liczbę unikalnych `course_id` z wiarygodnym dokładnym licznikiem. Jeśli taki licznik lub pełna enumeracja nie są dostępne, wynik pozostaje `unknown` i trzeba uzgodnić kontrolowany CSV/JSON albo inne jawne źródło. Nie należy próbować obchodzić logowania, CAPTCHA ani ograniczeń API.
+
+## Publiczny katalog HTML USOSweb — spike 002a
+
+Anonimowy GET do publicznego wyszukiwania przedmiotów:
+
+```text
+https://usosweb.uwr.edu.pl/kontroler.php?_action=katalog2%2Fprzedmioty%2FszukajPrzedmiotu
+```
+
+zwrócił HTTP 200. Strona HTML zawiera `table-nav-bar` z atrybutem
+`elements-count=20209`, zakresem `1..30` i URL-em następnej strony z
+`tab0350_offset=30&tab0350_limit=30`. Linki kart przedmiotów zawierają
+`prz_kod`. W jednej pozycji są powtórzone linki do tego samego kodu (w tym
+link „Strona przedmiotu”), więc parser probe’a scala kody i raportuje liczbę
+powtórnych linków.
+
+Probe `planer-uwr-scraping/usos_probe/html_probe.py` wykonał dwa kolejne GET-y:
+oba zwróciły HTTP 200, dając 60 unikalnych kodów, 60 powtórnych linków oraz
+informację o dalszych stronach. Raport ma status `partial`. Widoczny licznik
+HTML nie został uzgodniony z pełnym przejściem stron ani niezależnym źródłem,
+więc nie stanowi dowodu kompletności. Probe zgłasza `partial`, kiedy widzi
+dalsze strony, a po zakończeniu widocznej paginacji zgłasza `unknown` bez
+niezależnej weryfikacji. To tylko spike dostępności i parsowania; nie jest to
+produkcyjny scraper ani importer.

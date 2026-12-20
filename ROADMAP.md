@@ -539,9 +539,10 @@ Każdy branch: mały scope, jeden PR, testy, review, squash merge. Branch startu
 |---:|---|---|---|---|
 | 001 | `chore/baseline-ci-and-status` | Potwierdzić build/test, dodać CI i log statusu, zachować aktualne zachowanie | `.github/workflows`, testy, `docs/` | Start z `main` |
 | 002 | `spike/usos-api-discovery` | Udowodnić sposób wyszukiwania jednostek i kompletność katalogu USOS UWr; raport + fixtures | `planer-uwr-scraping/usos_probe/`, `docs/data-sources/` | PR 001 |
-| 003 | `feat/catalog-domain-v2` | Dodać source-qualified Course, CourseEdition, AcademicTerm i import manifest; kompatybilność wsteczna | `imports/domain/catalog/`, `imports/api/`, walidatory | PR 002 zaakceptowany; kontrakt na podstawie raportu |
+| 002a | `spike/usosweb-html-discovery` | Sprawdzić ograniczonym probe’em publiczną paginację HTML katalogu USOSweb jako alternatywę dla niedostępnego hosta API | `planer-uwr-scraping/usos_probe/`, `docs/data-sources/` | PR 002 |
+| 003 | `feat/catalog-domain-v2` | Dodać source-qualified Course, CourseEdition, AcademicTerm i import manifest; kompatybilność wsteczna | `imports/domain/catalog/`, `imports/api/`, walidatory | PR 002 i 002a zaakceptowane; kontrakt na podstawie raportów |
 | 004 | `feat/ii-catalog-adapter-v2` | Przekształcić istniejący output Scrapy II do wspólnego modelu | `planer-uwr-scraping/`, fixtures | PR 003 |
-| 005 | `feat/usos-api-importer` | Dodać importer USOS zgodny z potwierdzonym discovery; idempotentny eksport canonical JSON | `planer-uwr-scraping/usos/` | PR 002 + PR 003 |
+| 005 | `feat/usos-api-importer` | Dodać importer USOS zgodny z potwierdzonym discovery; idempotentny eksport canonical JSON | `planer-uwr-scraping/usos/` | PR 002 + PR 002a + PR 003 |
 | 006 | `feat/catalog-import-pipeline` | Walidacja manifestu i atomowy upsert do MongoDB; indeksy provider/uid; zachowanie ostatniego kompletnego katalogu | `server/imports/`, `imports/api/`, testy integracyjne | PR 004 + PR 005 |
 | 007 | `feat/plan-schema-v2` | Zmienić referencje planu na `courseUid`; migracja localStorage v1; export/import v2 | `imports/domain/plans/`, `imports/api/plans.ts`, landing page | PR 003 |
 | 008 | `feat/program-requirement-engine` | Czysty evaluator deklaratywnych reguł i adapter starych informatycznych rulesets | `imports/domain/programs/`, testy domenowe | PR 003 + PR 007 |
@@ -558,6 +559,7 @@ flowchart TD
   MAIN[main: no-login baseline]
   P1[001 baseline + CI]
   P2[002 USOS discovery]
+  P2a[002a USOSweb HTML discovery]
   P3[003 catalog domain v2]
   P4[004 II adapter]
   P5[005 USOS importer]
@@ -569,7 +571,7 @@ flowchart TD
   P11[011 ISIM requirements UI]
   P12[012 E2E + docs]
   P13[013 runtime modernization spike]
-  MAIN --> P1 --> P2 --> P3
+  MAIN --> P1 --> P2 --> P2a --> P3
   P3 --> P4
   P3 --> P5
   P4 --> P6
@@ -610,6 +612,14 @@ flowchart TD
 - Zapisz przykładowe odpowiedzi do małych fixtures (bez danych osobowych), mapowanie i listę pól niedostępnych.
 - Acceptance: `docs/data-sources/usos-uwr.md` odpowiada jasno: „pełny katalog możliwy / częściowo możliwy / nieudowodniony”, ma liczby i reprodukowalne komendy.
 - Stop condition: jeśli enumeracja jest niekompletna, nie implementuj pełnego automatycznego importu; przedstaw alternatywę i poproś o decyzję.
+
+#### PR 002a — `spike/usosweb-html-discovery`
+
+- Zbadaj wyłącznie publiczny, anonimowy katalog HTML USOSweb jako alternatywę na wypadek niedostępnego hosta API.
+- Ogranicz online probe do maksymalnie trzech stron, stosuj timeout i przerwę między żądaniami; nie obchodź logowania, CAPTCHA ani ograniczeń dostępu.
+- Raportuj licznik widoczny w HTML, paginację, liczbę odczytanych/unikalnych kodów i powtórzenia linków. Nie oznaczaj katalogu jako kompletnego, jeśli probe nie przejdzie wszystkich stron i nie uzgodni liczności.
+- Dodaj testy offline parsera i limitów. Nie implementuj importu produkcyjnego ani nie zapisuj katalogu do aplikacji.
+- Acceptance: wykazano, że publiczne strony i stabilne identyfikatory da się odczytać ograniczonym probe’em, a status kompletności pozostaje jawny.
 
 #### PR 003 — `feat/catalog-domain-v2`
 
