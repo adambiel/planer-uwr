@@ -16,8 +16,8 @@ recorded here.
 | 004 | `feat/ii-catalog-adapter-v2` | Accepted and merged locally as `178a78f`; not pushed; 18 offline tests and build checks pass; live scraper output unavailable |
 | 005 | `feat/usosweb-html-scraper` | Accepted and merged locally as `0444696`; not pushed; 28 Python tests and build checks pass; full 261-detail run recorded below |
 | 006 | `feat/catalog-import-pipeline` | Accepted and merged locally as `1881a52`. |
-| 007 | `feat/plan-schema-v2` | Ready for review locally. |
-| 010 | `feat/catalog-multisource-ui` | Not started |
+| 007 | `feat/plan-schema-v2` | Accepted and merged locally as `4d5c514`. |
+| 010 | `feat/catalog-multisource-ui` | Ready for review locally. |
 | 008 | `feat/program-requirement-engine` | Not started |
 | 009 | `feat/isim-program-v1` | Not started |
 | 011 | `feat/isim-requirements-ui` | Not started |
@@ -274,3 +274,15 @@ The server seeds rules at startup. The catalog is loaded explicitly from the com
 - `node_modules/.bin/tsc --noEmit --skipLibCheck --incremental false --pretty false` reported 12 existing TS7015 errors in `RuleEntry.tsx`, also present on `main`. No errors in changed files. `python3 -m unittest discover -s planer-uwr-scraping -p 'test_*.py'` passed 28 tests. `docker compose --env-file .env.example config -q` and `docker build --check .` passed.
 - Independent review found missing edition warnings and numeric display edge cases. Implemented shared reference checks, bounded ECTS and localized formatting. Added tests for II edition references, moving and removing entries and duplicate IDs. Follow-up review found no blockers.
 - `docker build --tag planer-uwr-webapp:pr007-final .` passed. `python3 /tmp/planer-pr007-ui.py` against the final image on loopback port 3077 used Firefox 157 and geckodriver 0.37.1 with a temporary profile. It created a three-semester plan, saved a manual course at 2.5 ECTS, reloaded, imported a second plan, inspected the exported JSON and reimported it without duplicates. An invalid v2 value triggered a visible error and stayed intact. `git diff --check` and `git diff --cached --check` passed.
+
+## PR010 catalog and ECTS interface
+
+- PR007 was merged locally with `git merge --ff-only feat/plan-schema-v2`. PR010 uses `feat/catalog-multisource-ui`.
+- The planner reads catalog editions from Meteor. Search covers names and codes. Filters use source, term, discipline where explicitly indicated, II type and tags, exam and source ECTS. The list displays 40 editions at a time. The plan stores a source option, a manual number or no selection per entry.
+- Test data require the server setting `METEOR_SETTINGS={"public":{"catalogMode":"test"}}`. The app shows a warning and subscribes only to `catalog.test`. The default subscription is `catalog.active` for confirmed revisions. Use an isolated test server for the test setting.
+- With temporary MongoDB 4.4 on port 3001 and database `pr010`, `node .meteor/local/catalog/server/imports/cli.js --test full.json` imported 921 IM records from the PR005 file. The same command with `tests/fixtures/ii.json` imported 4 II records. Both manifests remained `unknown`. This yields 662 editions, including two II examples.
+- `CATALOG_TEST_MONGO_URL=mongodb://127.0.0.1:3001 CATALOG_TEST_IM_PATH=full.json npm run catalog:test` passed, including recovery after 100 writes on the full IM dataset. `docker cp -a planer-uwr-webapp/. pr010-suite:/home/appuser/planer-uwr-webapp/` followed by `docker start -a pr010-suite` ran `meteor test --once --driver-package meteortesting:mocha` with 16 server tests passing. The missing `ps` warning was non-fatal. Host npm was unavailable.
+- `python3 -m unittest discover -s planer-uwr-scraping -p 'test_*.py'` passed 28 tests. `docker compose --env-file .env.example config -q` and `docker build --check .` passed. `node_modules/.bin/tsc --noEmit --skipLibCheck --incremental false --pretty false` reported the same 12 TS7015 errors in `RuleEntry.tsx` as PR007.
+- Independent review led to a single scroll container for semesters, a total count of missing choices, discipline and tag filters and a guard for source credits outside the plan range. Follow-up review found no blockers.
+- `docker build --tag planer-uwr-webapp:pr010-final .` passed. Firefox with geckodriver on port 4447 tested the local app on port 3077. `python3 /tmp/planer-pr010-ui.py` verified 662 editions, loading more results, II tag and IM term filters, adding both sources, choosing zero, clearing, entering 2.5 manually and choosing 11 ECTS. It verified reload, keyboard drag from semester 2 to 3, export and reimport with the selection intact. The initial search expectation was corrected because the code prefix also matched Analiza matematyczna 1 (AI).
+- `python3 /tmp/planer-pr010-active.py` against the same image and database without test settings showed zero editions and no test banner. `git diff --check` and `git diff --cached --check` passed.

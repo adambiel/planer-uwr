@@ -1,4 +1,7 @@
 import React from 'react';
+import { CatalogRow } from '../../../../domain/catalog/view';
+import { ChangeCredits, CreditEditor } from '../CreditEditor';
+import { CourseSource } from '../CourseWrapper';
 import { Draggable, Droppable } from 'react-beautiful-dnd';
 import { isUnresolved, Semester } from '../../../../domain/plans/schema';
 
@@ -7,6 +10,8 @@ const formatCredits = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 8 
 interface SemesterWrapperProps {
   semester: Semester;
   known: Set<string>;
+  byEdition: Map<string, CatalogRow>;
+  changeCredits: ChangeCredits;
   ready: boolean;
   ects: number;
   missing: number;
@@ -14,7 +19,7 @@ interface SemesterWrapperProps {
 }
 
 export const SemesterWrapper = React.memo(({
-  semester, known, ready, ects, missing, totalEcts,
+  semester, known, ready, ects, missing, totalEcts, byEdition, changeCredits,
 }: SemesterWrapperProps) => {
   return (
     <>
@@ -38,26 +43,31 @@ export const SemesterWrapper = React.memo(({
             {...provided.droppableProps}
           >
             {semester.courses.length ? (
-              semester.courses.map((course, courseIndex) => (
-                <Draggable
-                  draggableId={course.entryId}
-                  index={courseIndex}
-                  key={course.entryId}
-                >
-                  {(provided) => (
-                    <div className="course-wrapper" ref={provided.innerRef}
-                      {...provided.draggableProps} {...provided.dragHandleProps}>
-                      <div className="course-wrapper-inner">
-                        <div className="course-title">{course.name}</div>
-                        <span>{course.ectsSelection ? formatCredits.format(course.ectsSelection.value) + ' ECTS' : 'Brak wyboru ECTS'}</span>
-                        {course.courseUid.startsWith('manual:') ? <div>Przedmiot własny</div> :
-                          ready && isUnresolved(course, known) &&
-                          <div>Poza aktualnym katalogiem</div>}
+              semester.courses.map((course, courseIndex) => {
+                const row = course.editionUid ? byEdition.get(course.editionUid) : undefined;
+                const current = row?.course.uid === course.courseUid ? row : undefined;
+                return (
+                  <Draggable
+                    draggableId={course.entryId}
+                    index={courseIndex}
+                    key={course.entryId}
+                  >
+                    {(provided) => (
+                      <div className="course-wrapper" ref={provided.innerRef}
+                        {...provided.draggableProps} {...provided.dragHandleProps}>
+                        <div className="course-wrapper-inner">
+                          <div className="course-title">{course.name}</div>
+                          {current && <CourseSource row={current} />}
+                          {course.courseUid.startsWith('manual:') ? <div>Przedmiot własny</div> :
+                            ready && isUnresolved(course, known) &&
+                            <div>Poza aktualnym katalogiem</div>}
+                          <CreditEditor entry={course} row={current} changeCredits={changeCredits} />
+                        </div>
                       </div>
-                    </div>
-                  )}
-                </Draggable>
-              ))
+                    )}
+                  </Draggable>
+                );
+              })
             ) : (
               <span className="empty-semester">Brak przedmiotów</span>
             )}

@@ -3,12 +3,13 @@ import { Meteor } from 'meteor/meteor';
 import { useTracker } from 'meteor/react-meteor-data';
 import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { catalogSubscription } from '../../../api/catalog';
 import { exportPlans, importPlans, Plans, planStorageError } from '../../../api/plans';
 
 export const UserPlans = () => {
   const plans = useTracker(() => Plans.find({}, { sort: { name: 1 } }).fetch());
   const error = useTracker(() => planStorageError.get());
-  const ready = useTracker(() => Meteor.subscribe('catalog.active').ready(), []);
+  const ready = useTracker(() => Meteor.subscribe(catalogSubscription).ready(), []);
   const fileInput = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState('');
 

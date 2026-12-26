@@ -1,34 +1,38 @@
 import { Meteor } from 'meteor/meteor';
 import { Mongo } from 'meteor/mongo';
 import { CatalogProvider } from '../domain/catalog';
-import type { PreparedCatalog } from '../../server/imports/prepare';
+import type { CatalogRecord } from '../domain/catalog/view';
 
-type ActiveRevision = {
+type Revision = {
   provider: CatalogProvider;
   revision: string;
-  completeness: 'complete';
+  completeness: 'complete' | 'unknown';
 };
-type ActiveRecord = {
+type RecordRow = {
   provider: CatalogProvider;
   revision: string;
-  record: PreparedCatalog['records'][number];
+  record: CatalogRecord;
 };
 
-export const CatalogRevisions = new Mongo.Collection<ActiveRevision>('catalog_active_heads');
-export const CatalogRecords = new Mongo.Collection<ActiveRecord>('catalog_active_records');
+// Only a server setting can select the test collections. No subscription accepts a target argument.
+export const testCatalog = Meteor.settings.public?.catalogMode === 'test';
+const target = testCatalog ? 'test' : 'active';
+export const catalogSubscription = 'catalog.' + target;
+const heads = 'catalog_' + target + '_heads';
+export const CatalogRevisions = new Mongo.Collection<Revision>(heads);
+export const CatalogRecords = new Mongo.Collection<RecordRow>('catalog_' + target + '_records');
 
 if (Meteor.isServer) {
-  // Pin each subscription to the published revisions. Resubscribe to refresh.
-  Meteor.publish('catalog.active', function () {
-    const selector = { completeness: 'complete' } as const;
+  Meteor.publish(catalogSubscription, function () {
+    const selector: Mongo.Selector<Revision> = testCatalog ? { completeness: { $in: ['unknown', 'complete'] } } : { completeness: 'complete' };
     const revisions = CatalogRevisions.find(selector).fetch();
-    const versions = revisions.map(({ provider, revision }) => ({ provider, revision } as const));
-    if (!versions.length) {
+    if (!revisions.length) {
       this.ready();
       return;
     }
+    const versions = revisions.map(({ provider, revision }) => ({ provider, revision } as const));
     for (const { provider, revision, completeness } of revisions) {
-      this.added('catalog_active_heads', revision, { provider, revision, completeness });
+      this.added(heads, revision, { provider, revision, completeness });
     }
     return CatalogRecords.find({ $or: versions });
   });

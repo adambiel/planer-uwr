@@ -1,5 +1,6 @@
 import { createHash } from 'crypto';
 import * as z from 'zod';
+import type { CatalogRecord as RecordData } from '../../imports/domain/catalog/view';
 import { CatalogSnapshot, parseCatalogSnapshot } from '../../imports/domain/catalog';
 
 const text = z.string().min(1);
@@ -84,18 +85,8 @@ function sourceEcts(rawValue: string | null, sourceUrl: string | null, sourceSco
     rawValue, sourceUrl, sourceScope, options,
     sourceStatus: missing ? 'not-reported' : match ? 'reported' : 'unparsed',
     provenance: sourceScope === 'course' ? 'usos-html' : 'ii-enrolment',
-  };
+  } as const;
 }
-
-type RecordData = {
-  uid: string;
-  externalId: string;
-  kind: 'course' | 'edition' | 'term';
-  data: object;
-  metadata?: object;
-  classification?: object;
-  ects?: ReturnType<typeof sourceEcts>;
-};
 
 function usosUrl(value: string) {
   const url = new URL(value);

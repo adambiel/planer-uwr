@@ -1,21 +1,23 @@
 import { Meteor } from 'meteor/meteor';
 import { useTracker } from 'meteor/react-meteor-data';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { DragDropContext } from 'react-beautiful-dnd';
 import { useParams } from 'react-router-dom';
 
-import { Courses } from '/imports/api/courses';
 import {
   addCourseImpl,
   moveCourseImpl,
+  newId,
+  planStorageError,
   Plan,
   Plans,
   removeCourseImpl,
   savePlan,
 } from '/imports/api/plans';
-import { CatalogRecords } from '../../../api/catalog';
-import { sourceEntry } from '../../../domain/plans/schema';
-import { newId, planStorageError } from '../../../api/plans';
+import { CatalogRecords, catalogSubscription } from '../../../api/catalog';
+import { CatalogRow, catalogRows } from '../../../domain/catalog/view';
+import { selectCredits } from '../../../domain/plans/entries';
+import { CourseEntry, sourceEntry } from '../../../domain/plans/schema';
 import { CustomCourseForm } from './CustomCourseForm';
 import { ListingWrapper } from './Listing/ListingWrapper';
 import { SemestersWrapper } from './Semester/SemestersWrapper';
@@ -27,9 +29,10 @@ export const PlanPage = () => {
   const plan = useTracker(() => (planId ? Plans.findOne(planId) : undefined), [planId]);
 
   const error = useTracker(() => planStorageError.get());
-  const ready = useTracker(() => Meteor.subscribe('catalog.active').ready(), []);
-  const known = useTracker(() => new Set(CatalogRecords.find().fetch().map(item => item.record.uid)), []);
-  useTracker(() => Meteor.subscribe('courses').ready(), []);
+  const ready = useTracker(() => Meteor.subscribe(catalogSubscription).ready(), []);
+  const rows = useTracker(() => catalogRows(CatalogRecords.find().fetch().map(item => item.record)), []);
+  const byEdition = useMemo(() => new Map(rows.map(row => [row.uid, row])), [rows]);
+  const known = useMemo(() => new Set(rows.flatMap(row => [row.uid, row.course.uid])), [rows]);
   if (!plan || !planId) {
     return <div role="alert">{error || 'Nie znaleziono planu.'}</div>;
   }
@@ -38,6 +41,13 @@ export const PlanPage = () => {
     if (updatedPlan) {
       savePlan(updatedPlan);
     }
+  };
+
+  const add = (row: CatalogRow, semester: number, index: number) => {
+    updatePlan(addCourseImpl(plan, sourceEntry(newId(), row.course, row.uid), semester, index));
+  };
+  const changeCredits = (entryId: string, selection?: CourseEntry['ectsSelection']) => {
+    return savePlan(selectCredits(plan, entryId, selection));
   };
 
   return (
@@ -58,13 +68,8 @@ export const PlanPage = () => {
           const toIndex = result.destination.index;
 
           if (result.source.droppableId === 'listing') {
-            const courseId = result.draggableId.split('-').slice(1).join('-');
-            const course = Courses.findOne(courseId);
-            if (!course) {
-              return;
-            }
-            const entry = sourceEntry(newId(), { uid: 'ii-enrolment:' + course.id, name: course.name });
-            updatePlan(addCourseImpl(plan, entry, toColumn, toIndex));
+            const row = byEdition.get(result.draggableId.slice('listing-'.length));
+            if (row) add(row, toColumn, toIndex);
             return;
           }
 
@@ -81,8 +86,10 @@ export const PlanPage = () => {
           );
         }}
       >
-        <ListingWrapper showTrash={showTrash} />
-        <SemestersWrapper known={known} ready={ready} semesters={plan.semesters} />
+        <ListingWrapper rows={rows} ready={ready} showTrash={showTrash} semesterCount={plan.semesters.length}
+          add={(row, semester) => add(row, semester, plan.semesters[semester - 1].courses.length)} />
+        <SemestersWrapper known={known} ready={ready} semesters={plan.semesters}
+          byEdition={byEdition} changeCredits={changeCredits} />
         <CustomCourseForm plan={plan} error={error} />
       </DragDropContext>
     </div>

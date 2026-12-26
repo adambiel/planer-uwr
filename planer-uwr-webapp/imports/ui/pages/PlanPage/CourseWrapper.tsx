@@ -1,117 +1,63 @@
-import React, { useState } from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import React from 'react';
+import { Button } from '@blueprintjs/core';
 import { DraggableProvided } from 'react-beautiful-dnd';
-import { Tag, Button, Drawer, Classes } from '@blueprintjs/core';
-import { Popover2, Tooltip2 } from '@blueprintjs/popover2';
-import { Course } from '../../../api/courses';
-import { courseTypeById, getTextColor } from '../../../utils';
-import CourseTypeTag from './CourseTypeTag';
-import CourseEffectTag from './CourseEffectTag';
+import { CatalogRow } from '../../../domain/catalog/view';
+import { courseTypeById } from '../../../utils';
 
-interface CourseWrapperProps {
-  course: Course;
-  provided?: DraggableProvided;
-}
+const statuses: Record<string, string> = {
+  IN_OFFER: 'W ofercie', IN_VOTE: 'Głosowanie', WITHDRAWN: 'Wycofany',
+};
 
-export const CourseWrapper = React.memo(({
-  course,
-  provided,
-}: CourseWrapperProps) => {
-  const source = course.source === 'courses' ? course.semester : 'Oferta';
-  const ectsPercent = course.ects > 10 ? 10 : course.ects * 10;
-
-  const [isDescriptionOpen, setIsDescriptionOpen] = useState(false);
-
+export function CourseSource({ row }: { row: CatalogRow }) {
+  const math = row.course.provider === 'uwr-usos';
   return (
-    <div
-      ref={provided?.innerRef}
-      {...provided?.draggableProps}
-      {...provided?.dragHandleProps}
-      className={`course-wrapper ${provided ? '' : 'course-wrapper-clone'}`}
-    >
-      <div className="course-wrapper-inner">
-        <Button
-          icon="info-sign"
-          className="course-info-button"
-          minimal
-          onClick={() => {setIsDescriptionOpen(true)}}
-        />
-
-        <Drawer
-          isOpen={isDescriptionOpen}
-          title="Opis przedmiotu"
-          icon="info-sign"
-          onClose={() => setIsDescriptionOpen(false)}
-          size="50%"
-        >
-          <div className={Classes.DRAWER_BODY}>
-            <div className={Classes.DIALOG_BODY}>
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>{course.description}</ReactMarkdown>
-            </div>
-          </div>
-          <div className={Classes.DRAWER_FOOTER}>
-            <a href={`https://zapisy.ii.uni.wroc.pl${course.url}`} target="_blank">Otwórz w systemie zapisów</a>
-          </div>
-        </Drawer>
-
-        <div className="course-title">{course.name}</div>
-        <div>
-          <CourseTypeTag courseType={courseTypeById[course.courseType]} />
-          <Tag
-            className="ects-tag"
-            style={{
-              backgroundColor: `hsl(0, 0%, ${ectsPercent * 0.7 + 15}%)`,
-              color: getTextColor([
-                ectsPercent * 2.55,
-                ectsPercent * 2.55,
-                ectsPercent * 2.55,
-              ]),
-            }}
-          >
-            {course.ects} ECTS
-          </Tag>
-          {course.exam ? (
-            <Popover2>
-              <Tooltip2
-                content="Przedmiot kończy się egzaminem"
-                position="bottom"
-                hoverOpenDelay={300}
-              >
-                <Tag
-                  className="ects-tag"
-                  style={{
-                    backgroundColor: "darkred",
-                    color: "white",
-                  }}
-                >
-                  EG
-                </Tag>
-              </Tooltip2>
-            </Popover2>
-          ) : null}
-          <Tag className="source-tag">{source}</Tag>
-          <CourseEffectTag effects={course.effects} />
-          {course.owner === 96 ? (
-            <div style={{ float: 'right' }}>
-              <Popover2>
-                <Tooltip2
-                  content="Przedmiot Cahira"
-                  position="bottom"
-                  hoverOpenDelay={300}
-                >
-                  <img
-                    src="https://github.com/cahirwpz.png"
-                    style={{ borderRadius: 4 }}
-                    width={22}
-                    height={22}
-                  />
-                </Tooltip2>
-              </Popover2>
-            </div>
-          ) : null}
-        </div>
-      </div>
+    <div className="course-source">
+      <span>{math ? 'IM · USOSweb' : 'II · Zapisy'} · {row.term}</span>
+      {row.sourceUrl && <a href={row.sourceUrl} target="_blank" rel="noopener noreferrer">Źródło</a>}
     </div>
   );
-});
+}
+
+export function CreditSource({ row }: { row: CatalogRow }) {
+  const { ects } = row;
+  const scope = ects.sourceScope === 'course' ? 'kursu' : 'edycji';
+  return (
+    <div className="credit-source">
+      ECTS {scope}: {ects.rawValue || 'brak danych'}
+      {ects.sourceStatus === 'reported' && <small>Wartość źródłowa · wymaga potwierdzenia</small>}
+      {ects.sourceStatus === 'unparsed' && <small>Wpisz wartość ręcznie</small>}
+    </div>
+  );
+}
+
+interface CourseWrapperProps {
+  row: CatalogRow;
+  provided: DraggableProvided;
+  add: () => void;
+}
+
+export const CourseWrapper = ({ row, provided, add }: CourseWrapperProps) => (
+  <article className="course-wrapper" ref={provided.innerRef} {...provided.draggableProps} {...provided.dragHandleProps}>
+    <div className="course-wrapper-inner">
+      <div className="course-title">{row.course.name}</div>
+      <CourseSource row={row} />
+      <CreditSource row={row} />
+      <div className="course-actions">
+        <Button small onClick={add} aria-label={'Dodaj ' + row.course.name + ' · ' + row.term}>Dodaj</Button>
+        <span>{row.status ? statuses[row.status] : row.exam === true ? 'Egzamin' : ''}</span>
+      </div>
+      <details>
+        <summary>Szczegóły</summary>
+        <div>{row.course.externalId}</div>
+        <div>Dyscyplina: {row.discipline === 'mathematics' ? 'Matematyka' :
+          row.discipline === 'computer-science' ? 'Informatyka' : 'brak oznaczenia'}</div>
+        {row.tags.length > 0 && <div>Tagi II: {row.tags.join(', ')}</div>}
+        {row.period && <div>{row.period}</div>}
+        {row.courseType !== undefined && <div>{courseTypeById[row.courseType]?.fullName}</div>}
+        <div>{row.hours || 'Brak danych o godzinach'}</div>
+        <div>{row.assessment || (row.exam === null ? 'Brak danych o egzaminie' : row.exam ? 'Egzamin' : 'Bez egzaminu')}</div>
+        <p>{row.description || 'Brak opisu'}</p>
+      </details>
+    </div>
+  </article>
+);

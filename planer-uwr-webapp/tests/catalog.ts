@@ -1,16 +1,19 @@
 import assert from 'assert';
 import { readFileSync } from 'fs';
 import { MongoClient } from 'mongodb';
+import type { CatalogRecord } from '../imports/domain/catalog/view';
 import { prepareCatalog } from '../server/imports/prepare';
 import { importCatalog, readCatalog } from '../server/imports/store';
 
+const isEdition = (record: CatalogRecord): record is Extract<CatalogRecord, { kind: 'edition' }> =>
+  record.kind === 'edition';
 const fixture = (name: string) => JSON.parse(readFileSync('tests/fixtures/' + name + '.json', 'utf8'));
 
 async function run() {
   const im = fixture('im');
   const ii = fixture('ii');
   const prepared = prepareCatalog(im);
-  const edition = prepared.records.find(record => record.kind === 'edition')!;
+  const edition = prepared.records.find(isEdition)!;
   assert.deepStrictEqual(edition.ects?.options.map(option => option.value), [0, 5, 11]);
   assert.strictEqual(edition.ects?.sourceScope, 'course');
   assert.strictEqual(edition.ects?.rawValue, im.sourceMetadata[0].ectsRaw);
@@ -19,10 +22,10 @@ async function run() {
   changed.sourceMetadata[0].ectsRaw = '(brak)';
   const updated = prepareCatalog(changed);
   assert.notStrictEqual(updated.revision, prepared.revision);
-  assert.deepStrictEqual(updated.records.find(record => record.kind === 'edition')?.ects?.options, []);
+  assert.deepStrictEqual(updated.records.find(isEdition)?.ects?.options, []);
   const decimal = fixture('im');
   decimal.sourceMetadata[0].ectsRaw = '2.50';
-  assert.strictEqual(prepareCatalog(decimal).records.find(record => record.kind === 'edition')?.ects?.options[0].value, 2.5);
+  assert.strictEqual(prepareCatalog(decimal).records.find(isEdition)?.ects?.options[0].value, 2.5);
   const invalid = fixture('im');
   const foreign = fixture('im');
   foreign.ingestion.detailRequests[0].url = 'https://example.org/';
@@ -38,7 +41,7 @@ async function run() {
   invalid.ingestion.detailsFetched = 1;
   invalid.sourceMetadata[0].unitCode = '2811';
   assert.throws(() => prepareCatalog(invalid));
-  const iiEdition = prepareCatalog(ii).records.find(record => record.uid === ii.localClassifications[0].editionUid)!;
+  const iiEdition = prepareCatalog(ii).records.filter(isEdition).find(record => record.uid === ii.localClassifications[0].editionUid)!;
   assert.deepStrictEqual(iiEdition.classification, ii.localClassifications[0]);
   assert.deepStrictEqual(iiEdition.metadata, ii.legacyMetadata[0]);
   const unsafe = fixture('ii');

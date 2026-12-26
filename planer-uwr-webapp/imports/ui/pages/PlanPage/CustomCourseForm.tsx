@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
 import { Button, Classes } from '@blueprintjs/core';
-import { MAX_ECTS } from '../../../domain/plans/schema';
+import { MAX_ECTS, summarizeEcts } from '../../../domain/plans/schema';
 import { addCustomCourse, Plan } from '../../../api/plans';
 
 export const CustomCourseForm = ({ plan, error }: { plan: Plan; error: string | null }) => {
+  const summary = summarizeEcts(plan.semesters);
   const [name, setName] = useState('');
   const [credits, setCredits] = useState('');
   const [semester, setSemester] = useState(1);
   return (
-    <form style={{ gridRow: 3, gridColumn: '1 / -1', padding: 12 }} onSubmit={event => {
+    <form style={{ gridColumn: '1 / -1', padding: 8 }} onSubmit={event => {
       event.preventDefault();
       if (addCustomCourse(plan, semester, name, credits === '' ? undefined : Number(credits))) {
         setName('');
@@ -16,6 +17,7 @@ export const CustomCourseForm = ({ plan, error }: { plan: Plan; error: string | 
       }
     }}>
       <h3>{plan.name}</h3>
+      <p>Razem: {summary.total.toLocaleString('pl-PL', { maximumFractionDigits: 8 })} ECTS · Bez wyboru: {summary.missing}</p>
       <label>Przedmiot własny <input required maxLength={512} className={Classes.INPUT}
         value={name} onChange={event => setName(event.target.value)} /></label>
       <label> Semestr <select className={Classes.INPUT} value={semester} onChange={event => setSemester(Number(event.target.value))}>

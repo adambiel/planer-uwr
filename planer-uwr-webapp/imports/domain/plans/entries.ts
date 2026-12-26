@@ -30,3 +30,17 @@ export function removeCourseImpl(plan: Plan, fromColumn: number, fromIndex: numb
   target.courses.splice(fromIndex, 1);
   return next;
 }
+
+export function selectCredits(plan: Plan, entryId: string, selection?: CourseEntry['ectsSelection']) {
+  const next = copyPlan(plan);
+  for (const semester of next.semesters) {
+    const index = semester.courses.findIndex(entry => entry.entryId === entryId);
+    if (index < 0) continue;
+    const entry = { ...semester.courses[index] };
+    if (selection) entry.ectsSelection = selection;
+    else delete entry.ectsSelection;
+    semester.courses[index] = entry;
+    return next;
+  }
+  throw new Error('Missing plan entry');
+}
