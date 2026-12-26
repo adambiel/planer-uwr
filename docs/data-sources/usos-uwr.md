@@ -137,3 +137,9 @@ python3 -m usosweb.scrape --max-pages 20 --max-details 2 \
 ```
 
 Cache HTML jest lokalny w `output/usosweb-cache`; użyj `--refresh-cache`, by ominąć cache. `--max-details` jest ograniczone do 261, na podstawie zaobserwowanego stanu listy z 2026-12-20. Pełne pobranie wszystkich szczegółów nadal wymaga jawnego uruchomienia z limitem i weryfikacji manifestu.
+
+## Pełny test szczegółów IM — 2026-12-26
+
+Polecenie: `python3 -m usosweb.scrape --max-pages 20 --max-details 261 --output /tmp/usosweb-pr005-full-20261226.json --cache-dir /tmp/usosweb-pr005-full-cache-20261226` z katalogu `planer-uwr-scraping/`. Restart serwera przerwał pierwszą próbę po 191 plikach cache; wznowienie użyło tych plików. Końcowy kod wyjścia: 0. Wszystkie 9 stron listy i 261 stron szczegółów zwróciło HTTP 200; 261/261 szczegółów sparsowano, utworzono 660 edycji i nie zgłoszono błędów. Manifest pozostał `unknown`, bo licznik 261 pochodzi z tej samej strony HTML. JSON i cache pozostają w `/tmp`, nie w repozytorium.
+
+Ocena pól: raw ECTS nie jest jedną uniwersalną liczbą — część kursów ma warianty zależne od programu, a 32 mają `(brak)`. Dlatego wszystkie 660 canonical pól ECTS pozostają `unknown`. W każdej edycji odczytano cykl, okres dat, godziny i tekst zaliczenia. Krótki opis z listy był obecny w 164 z 261 pozycji; 97 go nie miało. Parser pobiera też skrócony opis ze strony szczegółów, gdy dostępny. Przed wykorzystaniem wartości do reguł ISIM trzeba przypisać ECTS do konkretnego programu/edycji ręcznie lub z oficjalnego źródła.
