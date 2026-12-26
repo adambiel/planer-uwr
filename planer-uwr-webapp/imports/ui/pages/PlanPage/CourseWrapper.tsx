@@ -1,39 +1,23 @@
-import { useTracker } from 'meteor/react-meteor-data';
 import React, { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { DraggableProvided } from 'react-beautiful-dnd';
 import { Tag, Button, Drawer, Classes } from '@blueprintjs/core';
 import { Popover2, Tooltip2 } from '@blueprintjs/popover2';
-import { Courses } from '../../../api/courses';
-import { CourseEntry } from '../../../api/plans';
+import { Course } from '../../../api/courses';
 import { courseTypeById, getTextColor } from '../../../utils';
 import CourseTypeTag from './CourseTypeTag';
 import CourseEffectTag from './CourseEffectTag';
 
 interface CourseWrapperProps {
-  course: CourseEntry;
+  course: Course;
   provided?: DraggableProvided;
 }
 
 export const CourseWrapper = React.memo(({
-  course: { id },
+  course,
   provided,
 }: CourseWrapperProps) => {
-  const course = useTracker(() => {
-    return Courses.findOne({ id });
-  }, [id]);
-
-  if (!course) {
-    return (
-      <div
-        ref={provided?.innerRef}
-        {...provided?.draggableProps}
-        {...provided?.dragHandleProps}
-      ></div>
-    );
-  }
-
   const source = course.source === 'courses' ? course.semester : 'Oferta';
   const ectsPercent = course.ects > 10 ? 10 : course.ects * 10;
 

@@ -13,9 +13,11 @@ import {
   removeCourseImpl,
   savePlan,
 } from '/imports/api/plans';
-import { Rulesets } from '../../../api/rulesets';
+import { CatalogRecords } from '../../../api/catalog';
+import { sourceEntry } from '../../../domain/plans/schema';
+import { newId, planStorageError } from '../../../api/plans';
+import { CustomCourseForm } from './CustomCourseForm';
 import { ListingWrapper } from './Listing/ListingWrapper';
-import { RulesetSummary } from './RulesetSummary';
 import { SemestersWrapper } from './Semester/SemestersWrapper';
 
 export const PlanPage = () => {
@@ -24,31 +26,12 @@ export const PlanPage = () => {
 
   const plan = useTracker(() => (planId ? Plans.findOne(planId) : undefined), [planId]);
 
-  const [ruleset, rulesetReady] = useTracker(() => {
-    const subscription = Meteor.subscribe('rulesets');
-    return [
-      plan ? Rulesets.findOne(plan.rulesetId) : undefined,
-      subscription.ready(),
-    ] as const;
-  }, [plan?.rulesetId]);
-
-  const coursesReady = useTracker(() => Meteor.subscribe('courses').ready(), []);
-
-  const allCourses = useTracker(
-    () => Object.fromEntries(
-      Courses.find()
-        .fetch()
-        .map((course) => [course.id, course]),
-    ),
-    [],
-  );
-
-  if (!coursesReady || !rulesetReady) {
-    return <div>Wczytywanie planu...</div>;
-  }
-
-  if (!plan || !ruleset || !planId) {
-    return <div>Nie znaleziono planu :(</div>;
+  const error = useTracker(() => planStorageError.get());
+  const ready = useTracker(() => Meteor.subscribe('catalog.active').ready(), []);
+  const known = useTracker(() => new Set(CatalogRecords.find().fetch().map(item => item.record.uid)), []);
+  useTracker(() => Meteor.subscribe('courses').ready(), []);
+  if (!plan || !planId) {
+    return <div role="alert">{error || 'Nie znaleziono planu.'}</div>;
   }
 
   const updatePlan = (updatedPlan: Plan | undefined) => {
@@ -80,7 +63,8 @@ export const PlanPage = () => {
             if (!course) {
               return;
             }
-            updatePlan(addCourseImpl(plan, course, toColumn, toIndex));
+            const entry = sourceEntry(newId(), { uid: 'ii-enrolment:' + course.id, name: course.name });
+            updatePlan(addCourseImpl(plan, entry, toColumn, toIndex));
             return;
           }
 
@@ -98,8 +82,8 @@ export const PlanPage = () => {
         }}
       >
         <ListingWrapper showTrash={showTrash} />
-        <SemestersWrapper courses={allCourses} semesters={plan.semesters} />
-        <RulesetSummary ruleset={ruleset} planId={plan._id!} />
+        <SemestersWrapper known={known} ready={ready} semesters={plan.semesters} />
+        <CustomCourseForm plan={plan} error={error} />
       </DragDropContext>
     </div>
   );

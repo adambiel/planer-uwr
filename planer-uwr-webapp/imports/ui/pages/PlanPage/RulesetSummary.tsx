@@ -29,10 +29,12 @@ export const RulesetSummary = ({ ruleset, planId }: RulesetSummaryProps) => {
   const [plan, courses] = useTracker(() => {
     const plan = Plans.findOne(planId);
     const courses = plan?.semesters
-      .flatMap((sem) => (sem.isGap ? [] : sem.courses))
-      .flatMap((course) =>
-        course.source === 'custom' ? [] : [Courses.findOne({ id: course.id })!],
-      );
+      .flatMap(sem => sem.courses)
+      .flatMap(entry => {
+        if (!entry.courseUid.startsWith('ii-enrolment:') || !entry.ectsSelection) return [];
+        const course = Courses.findOne({ id: Number(entry.courseUid.slice('ii-enrolment:'.length)) });
+        return course ? [{ ...course, ects: entry.ectsSelection.value }] : [];
+      });
 
     return [plan, courses];
   }, []);

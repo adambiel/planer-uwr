@@ -1,7 +1,7 @@
 import { Meteor } from 'meteor/meteor';
 import assert from 'assert';
 import { courseSchema } from '../imports/api/courses';
-import { planSchema } from '../imports/api/plans';
+import './plans';
 import { legacyCourseToCatalogRecords } from '../imports/api/catalog-compat';
 import {
   catalogCourseSchema,
@@ -37,26 +37,6 @@ describe('planer-uwr-webapp', function () {
     assert.strictEqual(course.ects, 6);
     assert.strictEqual(course.exam, true);
     assert.strictEqual(course.source, 'courses');
-  });
-
-  it('accepts a no-login plan with source-qualified course entries', function () {
-    const plan = planSchema.parse({
-      name: 'Plan testowy',
-      rulesetId: 'ruleset-id',
-      semesters: [{
-        semesterNumber: 1,
-        isGap: false,
-        courses: [
-          { id: 12, source: 'courses' },
-          { id: 12, source: 'offer' },
-          { id: 1, source: 'custom' },
-        ],
-      }],
-      customCourses: [],
-      nextCustomId: 2,
-    });
-
-    assert.strictEqual(plan.semesters[0].courses.length, 3);
   });
 
   it('namespaces identical provider IDs so they cannot collide', function () {

@@ -1,271 +1,83 @@
 import { Meteor } from 'meteor/meteor';
 import { Mongo } from 'meteor/mongo';
-import { Tracker } from 'meteor/tracker';
-import * as z from 'zod';
+import { ReactiveVar } from 'meteor/reactive-var';
+import { createPlanData, manualEntry, Plan, planSchema } from '../domain/plans/schema';
+import { PlanStorage, exportPlans as encodePlans, importPlans as decodePlans } from '../domain/plans/storage';
+import { CatalogRecords } from './catalog';
 
-import { shortNameByType } from '../utils';
-import { Course } from './courses';
-import { Rulesets } from './rulesets';
+import { addCourseImpl } from '../domain/plans/entries';
+export { addCourseImpl, moveCourseImpl, removeCourseImpl } from '../domain/plans/entries';
+export { courseEntrySchema, planSchema, semesterSchema } from '../domain/plans/schema';
+export type { CourseEntry, Plan, Semester } from '../domain/plans/schema';
 
-export const courseEntrySchema = z.object({
-  id: z.number().int(),
-  source: z.union([
-    z.literal('courses'),
-    z.literal('offer'),
-    z.literal('custom'),
-  ]),
-});
-
-export type CourseEntry = z.infer<typeof courseEntrySchema>;
-
-export const semesterSchema = z.union([
-  z.object({
-    semesterNumber: z.number(),
-    isGap: z.literal(false),
-    courses: z.array(courseEntrySchema),
-  }),
-  z.object({
-    isGap: z.literal(true),
-  }),
-]);
-
-export type Semester = z.infer<typeof semesterSchema>;
-
-const customCourseSchema = z.object({
-  _id: z.string(),
-  id: z.number().int(),
-  source: z.literal('custom'),
-  name: z.string(),
-  courseType: z.number().int(),
-  effects: z.array(z.number().int()),
-  ects: z.number().int(),
-});
-
-export type CustomCourse = z.infer<typeof customCourseSchema>;
-
-export const planSchema = z.object({
-  name: z.string(),
-  rulesetId: z.string(),
-  semesters: z.array(semesterSchema),
-  customCourses: z.array(customCourseSchema),
-  nextCustomId: z.number().int().nonnegative(),
-});
-
-export interface Plan extends z.infer<typeof planSchema> {
-  _id?: string;
-}
-
-/*
- * Plans are intentionally a client-only Mongo collection. Minimongo gives us
- * the same reactive query API used by the rest of the UI, while localStorage
- * makes the plans persistent without accounts or a server-side user identity.
- */
 export const Plans = new Mongo.Collection<Plan>(null);
-
-const LOCAL_STORAGE_KEY = 'planer-uwr:plans:v1';
+export const planStorageError = new ReactiveVar<string | null>(null);
+let storage: PlanStorage | undefined;
 
 if (Meteor.isClient) {
-  // Restore saved plans before starting the persistence observer, so an empty
-  // collection is never written over a user's existing localStorage data.
   try {
-    const savedPlans = localStorage.getItem(LOCAL_STORAGE_KEY);
-    if (savedPlans) {
-      const parsed: unknown = JSON.parse(savedPlans);
-      if (!Array.isArray(parsed)) {
-        throw new Error('Zapisane plany nie mają prawidłowego formatu.');
-      }
-
-      parsed.forEach((savedPlan: unknown) => {
-        try {
-          const plan = planSchema.parse(savedPlan);
-          const savedId =
-            typeof savedPlan === 'object' && savedPlan !== null &&
-            '_id' in savedPlan && typeof savedPlan._id === 'string'
-              ? savedPlan._id
-              : undefined;
-          Plans.insert({ ...plan, ...(savedId ? { _id: savedId } : {}) });
-        } catch (error) {
-          console.warn('Pominięto nieprawidłowy zapisany plan.', error);
-        }
-      });
-    }
-  } catch (error) {
-    console.error('Nie udało się odczytać lokalnie zapisanych planów.', error);
+    const local = new PlanStorage(window.localStorage);
+    const plans = local.load();
+    plans.forEach(plan => Plans.insert(plan));
+    storage = local;
+  } catch {
+    planStorageError.set('Nie udało się odczytać planów. Zapis jest wstrzymany, aby chronić dane w przeglądarce.');
   }
-
-  Tracker.autorun(() => {
-    const plans = Plans.find().fetch();
-    try {
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(plans));
-    } catch (error) {
-      console.error('Nie udało się zapisać planów w przeglądarce.', error);
-    }
-  });
 }
 
-export const createPlan = ({ rulesetId, name }: {
-  rulesetId: string;
-  name: string;
-}): string | undefined => {
-  const validated = z.object({
-    rulesetId: z.string(),
-    name: z.string().min(4).max(64),
-  }).parse({ rulesetId, name });
+export function newId() {
+  const bytes = window.crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
+}
 
-  const ruleset = Rulesets.findOne(validated.rulesetId);
-  if (!ruleset) {
-    return undefined;
+function persist(plans: Plan[]) {
+  if (!storage) return false;
+  try {
+    storage.save(plans);
+    planStorageError.set(null);
+    return true;
+  } catch {
+    planStorageError.set('Nie zapisano zmian. Sprawdź wolne miejsce w przeglądarce lub zmiany w innej karcie.');
+    return false;
   }
+}
 
-  return Plans.insert({
-    name: validated.name,
-    rulesetId: validated.rulesetId,
-    semesters: Array.from({ length: ruleset.semesterCount }).map((_x, i) => ({
-      semesterNumber: i + 1,
-      isGap: false as const,
-      courses: [],
-    })),
-    customCourses: [],
-    nextCustomId: 1,
-  });
-};
+export function createPlan({ name, semesterCount }: { name: string; semesterCount: number }) {
+  const plan = createPlanData(newId(), name, semesterCount);
+  if (!persist([...Plans.find().fetch(), plan])) return;
+  return Plans.insert(plan);
+}
 
-export const savePlan = (plan: Plan): void => {
-  if (!plan._id) {
-    return;
-  }
-  const { _id, ...fields } = plan;
+export function savePlan(plan: Plan) {
+  const validated = planSchema.parse(plan);
+  const plans = Plans.find().fetch();
+  if (!plans.some(item => item._id === validated._id)) return false;
+  if (!persist(plans.map(item => item._id === validated._id ? validated : item))) return false;
+  const { _id, ...fields } = validated;
   Plans.update(_id, { $set: fields });
-};
+  return true;
+}
 
-export const addCustomCourse = ({
-  planId,
-  name,
-  courseType,
-  ects,
-  effects,
-}: {
-  planId: string;
-  name: string;
-  courseType: number;
-  ects: number;
-  effects: number[];
-}): void => {
-  const validated = z.object({
-    planId: z.string(),
-    name: z.string().nonempty().max(64),
-    courseType: z.number().refine((type) => type in shortNameByType),
-    ects: z.number().int().min(-100).max(100),
-    effects: z.array(z.number().int()),
-  }).parse({ planId, name, courseType, ects, effects });
+export function addCustomCourse(plan: Plan, semester: number, name: string, value?: number) {
+  const entry = manualEntry(newId(), name, value);
+  const target = plan.semesters[semester - 1];
+  if (!target) return false;
+  const updated = addCourseImpl(plan, entry, semester, target.courses.length);
+  return !!updated && savePlan(updated);
+}
 
-  const plan = Plans.findOne(validated.planId);
-  if (!plan) {
-    return;
+export const exportPlans = () => encodePlans(Plans.find().fetch());
+
+export function importPlans(contents: string) {
+  const current = Plans.find().fetch();
+  const known = new Set(CatalogRecords.find().fetch().map(item => item.record.uid));
+  const result = decodePlans(contents, current, known);
+  if (result.added) {
+    if (!persist(result.plans)) throw new Error('Storage unavailable');
+    result.plans.slice(current.length).forEach(plan => Plans.insert(plan));
   }
-
-  const newCourse: CustomCourse = {
-    _id: `${Date.now()}-${plan.nextCustomId}`,
-    id: plan.nextCustomId,
-    source: 'custom',
-    name: validated.name,
-    courseType: validated.courseType,
-    ects: validated.ects,
-    effects: validated.effects,
-  };
-
-  plan.nextCustomId += 1;
-  plan.customCourses.push(newCourse);
-  savePlan(plan);
-};
-
-const exportFileSchema = z.object({
-  format: z.literal('planer-uwr'),
-  version: z.literal(1),
-  plans: z.array(planSchema),
-});
-
-export const exportPlans = (): string => JSON.stringify({
-  format: 'planer-uwr',
-  version: 1,
-  plans: Plans.find().fetch(),
-}, null, 2);
-
-export const importPlans = (contents: string): number => {
-  const parsed = exportFileSchema.parse(JSON.parse(contents));
-  parsed.plans.forEach((plan) => Plans.insert(plan));
-  return parsed.plans.length;
-};
-
-export const moveCourseImpl = (
-  plan: Plan,
-  fromColumn: number,
-  toColumn: number,
-  fromIndex: number,
-  toIndex: number,
-) => {
-  if (
-    !Number.isInteger(fromColumn) || fromColumn < 0 ||
-    !Number.isInteger(toColumn) || toColumn < 0 ||
-    !Number.isInteger(fromIndex) || fromIndex < 0 ||
-    !Number.isInteger(toIndex) || toIndex < 0
-  ) {
-    return;
-  }
-
-  const from = plan.semesters.find(
-    (sem) => !sem.isGap && sem.semesterNumber === fromColumn,
-  );
-  const to = plan.semesters.find(
-    (sem) => !sem.isGap && sem.semesterNumber === toColumn,
-  );
-  if (
-    !from ||
-    from.isGap ||
-    fromIndex >= from.courses.length ||
-    !to ||
-    to.isGap ||
-    toIndex > to.courses.length
-  ) {
-    return;
-  }
-
-  const [course] = from.courses.splice(fromIndex, 1);
-  to.courses.splice(toIndex, 0, course);
-
-  return plan;
-};
-
-export const addCourseImpl = (
-  plan: Plan,
-  course: Course,
-  toColumn: number,
-  toIndex: number,
-) => {
-  const to = plan.semesters.find(
-    (sem) => !sem.isGap && sem.semesterNumber === toColumn,
-  );
-  if (!to || to.isGap || !Number.isInteger(toIndex) || toIndex < 0 || toIndex > to.courses.length) {
-    return;
-  }
-
-  to.courses.splice(toIndex, 0, { id: course.id, source: course.source });
-  return plan;
-};
-
-export const removeCourseImpl = (
-  plan: Plan,
-  fromColumn: number,
-  fromIndex: number,
-) => {
-  const semester = plan.semesters.find(
-    (sem) => !sem.isGap && sem.semesterNumber === fromColumn,
-  );
-
-  if (!semester || semester.isGap || !Number.isInteger(fromIndex) || fromIndex < 0 || fromIndex >= semester.courses.length) {
-    return;
-  }
-
-  semester.courses.splice(fromIndex, 1);
-  return plan;
-};
+  return result;
+}

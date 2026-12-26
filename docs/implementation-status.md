@@ -15,8 +15,8 @@ recorded here.
 | 003 | `feat/catalog-domain-v2` | Accepted and merged locally as `5ffc98b`; not pushed |
 | 004 | `feat/ii-catalog-adapter-v2` | Accepted and merged locally as `178a78f`; not pushed; 18 offline tests and build checks pass; live scraper output unavailable |
 | 005 | `feat/usosweb-html-scraper` | Accepted and merged locally as `0444696`; not pushed; 28 Python tests and build checks pass; full 261-detail run recorded below |
-| 006 | `feat/catalog-import-pipeline` | Ready for review locally. Import and recovery tested on MongoDB 4.4. |
-| 007 | `feat/plan-schema-v2` | Not started |
+| 006 | `feat/catalog-import-pipeline` | Accepted and merged locally as `1881a52`. |
+| 007 | `feat/plan-schema-v2` | Ready for review locally. |
 | 010 | `feat/catalog-multisource-ui` | Not started |
 | 008 | `feat/program-requirement-engine` | Not started |
 | 009 | `feat/isim-program-v1` | Not started |
@@ -263,3 +263,14 @@ The server seeds rules at startup. The catalog is loaded explicitly from the com
 - Parallel document research identified the [WMI student page](https://wmi.uwr.edu.pl/isim-studenci/), [2022 program](https://wmi.uwr.edu.pl/wp-content/uploads/sites/288/2024/04/program_isim_2022.pdf) and [October 2024 commentary](https://wmi.uwr.edu.pl/wp-content/uploads/sites/288/2024/10/komentarz-ISIM-10.2024-1.pdf). Later resolutions for the 2025 cohort still need verification before PR009.
 - `docker build --tag planer-uwr-webapp:pr006-final .` and `docker build --target builder --tag planer-uwr-webapp:pr006-builder-final .` passed. `docker run --rm --network host --workdir /home/appuser/planer-uwr-webapp --entrypoint /home/appuser/.meteor/meteor planer-uwr-webapp:pr006-builder-final test --once --driver-package meteortesting:mocha` passed 9 server tests with a temporary local replica set on port 3001. The image lacked `ps` and emitted a warning. Browser tests require a browser driver and were not run.
 - A local WebSocket smoke check (`node ddp.js` in the isolated Docker workspace) subscribed to `catalog.active` on the built image. It received one active II header and four matching records, no test IM data, and retained the same revision through replacement. The final independent review found no blockers. `git diff --check` and `git diff --cached --check` passed. CI includes the small-fixture integration checks. The optional full import check requires `CATALOG_TEST_IM_PATH`.
+
+## PR007 plan schema v2
+
+- PR006 was accepted and merged with `git merge --ff-only feat/catalog-import-pipeline` on local `main`. PR007 uses `feat/plan-schema-v2`.
+- Plans use `planer-uwr:plans:v2` and an independent UUID per plan and entry. A plan can start without a program version. The UI accepts 1–30 semesters and optional manual ECTS from 0 to 100. Source options retain their value, ID and provenance. Missing selections contribute no credit and are counted separately.
+- The storage layer validates the entire file before writing, blocks saving after failed reads, and rejects writes over a changed local copy. Imports skip identical plans, preserve local versions on ID conflicts and report missing references. v1 data is outside the new storage key.
+- `node_modules/.bin/tsc --skipLibCheck --target es2018 --module commonjs --strict --types node,mocha --esModuleInterop --outDir /work/.meteor/local/plan-tests tests/plans.ts` followed by `npx -p mocha@9.2.2 mocha .meteor/local/plan-tests/tests/plans.js` passed 6 focused tests in a Node 14.17.6 container.
+- Host `npm test --prefix planer-uwr-webapp` was blocked by missing npm. A temporary MongoDB 4.4 replica set on port 3001 and the PR006 builder with PR007 sources supplied via `docker cp -a planer-uwr-webapp/. pr007-suite:/home/appuser/planer-uwr-webapp/` ran `meteor test --once --driver-package meteortesting:mocha` via `docker start -a pr007-suite`. The initial copy without `-a` caused EACCES on `.meteor/versions`. The corrected run passed 14 server tests. The image emitted a non-fatal missing `ps` warning.
+- `node_modules/.bin/tsc --noEmit --skipLibCheck --incremental false --pretty false` reported 12 existing TS7015 errors in `RuleEntry.tsx`, also present on `main`. No errors in changed files. `python3 -m unittest discover -s planer-uwr-scraping -p 'test_*.py'` passed 28 tests. `docker compose --env-file .env.example config -q` and `docker build --check .` passed.
+- Independent review found missing edition warnings and numeric display edge cases. Implemented shared reference checks, bounded ECTS and localized formatting. Added tests for II edition references, moving and removing entries and duplicate IDs. Follow-up review found no blockers.
+- `docker build --tag planer-uwr-webapp:pr007-final .` passed. `python3 /tmp/planer-pr007-ui.py` against the final image on loopback port 3077 used Firefox 157 and geckodriver 0.37.1 with a temporary profile. It created a three-semester plan, saved a manual course at 2.5 ECTS, reloaded, imported a second plan, inspected the exported JSON and reimported it without duplicates. An invalid v2 value triggered a visible error and stayed intact. `git diff --check` and `git diff --cached --check` passed.

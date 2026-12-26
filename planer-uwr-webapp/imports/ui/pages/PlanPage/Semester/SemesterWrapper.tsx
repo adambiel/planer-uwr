@@ -1,56 +1,34 @@
 import React from 'react';
 import { Draggable, Droppable } from 'react-beautiful-dnd';
-import { Course } from '../../../../api/courses';
-import type { Semester } from '../../../../api/plans';
-import { CourseWrapper } from '../CourseWrapper';
+import { isUnresolved, Semester } from '../../../../domain/plans/schema';
 
-interface Hours {
-  'ćw.': number;
-  'wyk.': number;
-  'inne': number;
-}
+const formatCredits = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 8 });
 
 interface SemesterWrapperProps {
-  courses: Record<string, Course>;
   semester: Semester;
+  known: Set<string>;
+  ready: boolean;
   ects: number;
+  missing: number;
   totalEcts: number;
-  hours: Hours;
 }
 
 export const SemesterWrapper = React.memo(({
-  courses,
-  semester,
-  ects,
-  totalEcts,
-  hours,
+  semester, known, ready, ects, missing, totalEcts,
 }: SemesterWrapperProps) => {
-  if (semester.isGap) {
-    return (
-      <>
-        <div style={{ gridRow: 1 }}>Semester header</div>
-        <div style={{ gridRow: 2, width: 200 }}>wolne :)</div>
-      </>
-    );
-  }
   return (
     <>
       <div className="semester-heading">
         <div className="semester-title">Semestr {semester.semesterNumber}</div>
         <div>
-          <div className="ects">{ects}</div>
+          <div className="ects">{formatCredits.format(ects)}</div>
           <div className="desc">ECTS w tym semestrze</div>
         </div>
         <div>
-          <div className="ects">{totalEcts}</div>
+          <div className="ects">{formatCredits.format(totalEcts)}</div>
           <div className="desc">ECTS do tej pory</div>
         </div>
-        {Object.entries(hours).map(([type, value]) => (
-          <div key={type}>
-            <div className="ects">{value}</div>
-            <div className="desc">Godzin {type} w semestrze</div>
-          </div>
-        ))}
+        {missing > 0 && <div>Bez wybranych ECTS: {missing}</div>}
       </div>
       <Droppable droppableId={semester.semesterNumber.toString()}>
         {(provided) => (
@@ -62,12 +40,21 @@ export const SemesterWrapper = React.memo(({
             {semester.courses.length ? (
               semester.courses.map((course, courseIndex) => (
                 <Draggable
-                  draggableId={`${semester.semesterNumber}-${courseIndex}-${course.id}`}
+                  draggableId={course.entryId}
                   index={courseIndex}
-                  key={`${semester.semesterNumber}-${courseIndex}-${course.id}`}
+                  key={course.entryId}
                 >
                   {(provided) => (
-                    <CourseWrapper course={course} provided={provided} />
+                    <div className="course-wrapper" ref={provided.innerRef}
+                      {...provided.draggableProps} {...provided.dragHandleProps}>
+                      <div className="course-wrapper-inner">
+                        <div className="course-title">{course.name}</div>
+                        <span>{course.ectsSelection ? formatCredits.format(course.ectsSelection.value) + ' ECTS' : 'Brak wyboru ECTS'}</span>
+                        {course.courseUid.startsWith('manual:') ? <div>Przedmiot własny</div> :
+                          ready && isUnresolved(course, known) &&
+                          <div>Poza aktualnym katalogiem</div>}
+                      </div>
+                    </div>
                   )}
                 </Draggable>
               ))
