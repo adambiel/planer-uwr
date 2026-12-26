@@ -18,7 +18,7 @@ recorded here.
 | 006 | `feat/catalog-import-pipeline` | Accepted and merged locally as `1881a52`. |
 | 007 | `feat/plan-schema-v2` | Accepted and merged locally as `4d5c514`. |
 | 010 | `feat/catalog-multisource-ui` | Accepted and merged locally as `8dd36ae`. |
-| 008 | `feat/program-requirement-engine` | Ready for review locally. |
+| 008 | `feat/program-requirement-engine` | Accepted and merged locally as `d7818ac`. |
 | 009 | `feat/isim-program-v1` | Not started |
 | 011 | `feat/isim-requirements-ui` | Not started |
 | 012 | `test/isim-e2e-and-docs` | Not started |
