@@ -8,25 +8,25 @@
 ## Repository facts
 - Monorepo: `planer-uwr-webapp/` (Meteor/React/TypeScript) and `planer-uwr-scraping/` (Python/Scrapy).
 - Current project started as a no-login fork/snapshot. Confirm live Git history and working tree before creating branches.
-- Keep existing Informatics behavior working while adding ISIM.
+- Use the new domain model for Informatics and ISIM. Backward compatibility with legacy catalogs, plans and rule formats is out of scope.
 
 ## Engineering rules
 - No rewrite of the stack as part of the ISIM MVP.
 - Keep source provider IDs namespaced (`provider:externalId`). Never assume numeric IDs are globally unique.
 - Keep raw source data, normalized catalog data, program-specific classifications, and student plans as distinct layers.
 - Treat USOS ECTS simplification as an estimate unless independently verified. Missing data is `unknown`, never 0.
-- Preserve source-reported ECTS alternatives on the relevant `CourseEdition`, including raw labels and provenance. Do not infer which alternative applies to ISIM, Informatics, or another program. A student's selected ECTS value belongs to that specific plan entry; missing selection remains `unknown` and contributes no numeric total.
+- Preserve source-reported ECTS alternatives on the relevant `CourseEdition`, including raw labels, provenance and the original course or edition scope. Do not infer which alternative applies to ISIM, Informatics, or another program. A student's selected ECTS value belongs to that specific plan entry; missing selection remains `unknown` and contributes no numeric total.
 - Scrape only the public USOSweb offer of Instytut Matematyczny for the USOS adapter (observed unit code `2812`). Other units have incompatible descriptions and must be excluded. Record listing/detail completeness separately and fail closed on partial snapshots. Do not treat historical API discovery as authorization to build an API client.
-- All import operations must be idempotent and preserve the last known-good catalog on failure.
+- All import operations must be idempotent and preserve the last known-good catalog on failure. Reject partial snapshots. Allow validated `unknown` snapshots only in an explicitly selected, isolated test catalog with visible status. Activate only confirmed snapshots per provider.
 - Keep the rule evaluator pure TypeScript: no Meteor, MongoDB, React, filesystem, or network dependencies.
 - Version program requirements by cohort and record the official source for every rule. Draft rules are not official rules.
-- Preserve local plans and provide schema-versioned migration/export/import.
+- Use the separate `planer-uwr:plans:v2` key and versioned v2 export/import. Leave v1 data untouched. Suspend autosave after a failed read or validation.
 - Keep public HTML scraping read-only, throttled, cached, same-origin, and respectful of source terms. Never bypass login, CAPTCHA, or access controls; do not launch a full high-volume detail crawl automatically.
 
 ## Agent coordination
 - Read-only research may run concurrently.
 - Do not run multiple write agents in the same checkout. Use separate Git worktrees/branches for parallel implementation.
-- Each branch must implement one PR from `ROADMAP.md`; do not combine dependent PRs out of order.
+- Follow the order in ROADMAP §9: 006 → 007 → 010 → 008 → 009 → 011 → 012. Keep one PR per branch. Research the 2025 cohort documents in parallel with PR006.
 - Main Codex is the orchestrator and integrator. Require a second review before merge.
 - Do not push, merge to `main`, deploy, modify production data, or access secrets without explicit user authorization.
 
@@ -52,7 +52,7 @@ Stop and report rather than guess if:
 - The public HTML catalog structure/pagination changes or a requested scrape cannot establish a complete snapshot;
 - the applicable ISIM curriculum version for the target cohort is ambiguous;
 - an official rule cannot be mapped to a source document/page/table;
-- a migration could lose a user plan;
+- a storage operation could lose a user plan;
 - the build cannot be reproduced and no defensible fix is known;
 - a task would require credentials, personal student data, bypassing access controls, or production writes.
 

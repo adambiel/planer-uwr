@@ -1,6 +1,6 @@
 # Planer ISIM — plan rozwoju i specyfikacja wykonawcza dla Codex
 
-**Status:** plan do wykonania; żadna z opisanych niżej funkcji nie jest jeszcze potwierdzona jako zaimplementowana.  
+**Status:** PR001–005 przyjęte. Następny etap to PR006. Wyniki i ograniczenia są w [dzienniku wdrożenia](docs/implementation-status.md).
 **Punkt odniesienia:** archiwum `planer-uwr-bez-logowania.zip` dostarczone 17.12.2026.  
 **Cel:** rozwinąć planer informatyki do planera ISIM UWr, który łączy katalog informatyczny i matematyczny, pozwala samodzielnie układać semestry bez konta oraz oblicza postęp względem wersjonowanych wymagań programu ISIM.
 
@@ -14,10 +14,10 @@
 4. Nie zgaduj danych programu ISIM. Wymagania, ekwiwalencje, limity wariantów i ECTS muszą być pozyskane z oficjalnych dokumentów właściwych dla rocznika studenta, zapisane z pochodzeniem i ręcznie zweryfikowane przed oznaczeniem reguł jako oficjalne.
 5. Katalog USOS UWr pobieraj z publicznego HTML USOSweb zgodnie ze sprawdzoną paginacją z PR002b. Snapshot potwierdzony przez użytkownika dotyczy wyłącznie stanu z 2026-12-20; każde nowe pobranie musi ponownie raportować paginację, liczby i kompletność.
 6. Nie zapisuj sekretów, haseł ani danych osobowych do repozytorium. Publiczny scraper HTML ma używać HTTPS, ograniczonej częstotliwości, cache i wyłącznie publicznie dostępnych stron; nie omijaj logowania, CAPTCHA ani kontroli dostępu.
-7. Nie usuwaj działającej obsługi informatyki. Planer ma obsługiwać co najmniej istniejące programy informatyczne oraz nowy ISIM.
+7. Decyzja użytkownika po PR005: MVP korzysta z nowego modelu katalogu, planów i reguł. Zgodność wsteczna nie jest wymagana. Zachowaj obsługę obu dziedzin i programów informatycznych w nowym modelu.
 8. Nie dopisuj `courseType`/`effects` USOS-owym przedmiotom na siłę. Klasyfikacja programu jest warstwą lokalną, niezależną od surowych danych źródłowych.
 9. Nie traktuj braku ECTS, informacji o egzaminie lub semestrze jako zera albo wartości domyślnej. Używaj `unknown`/`null` i wyjaśniaj, czego brakuje.
-   Warianty ECTS ze źródła przypisuj do edycji kursu, a wybór zapisuj na konkretnym wpisie planu. Nie przypisuj opcji automatycznie do ISIM, Informatyki ani innego programu; bez wyboru ECTS ma stan `unknown`.
+   Warianty ECTS przypisuj do edycji z zachowaniem zakresu źródła, a wybór zapisuj na konkretnym wpisie planu. Nie przypisuj opcji automatycznie do ISIM, Informatyki ani innego programu; bez wyboru ECTS ma stan `unknown`.
 10. Nie uruchamiaj `git push`, merge do `main`, deployu, operacji na produkcyjnej bazie, usuwania danych ani działań wymagających sekretów bez jawnej zgody użytkownika.
 11. Pracuj małymi PR-ami. Po każdym etapie aktualizuj `docs/implementation-status.md` (utwórz go w PR 1) i raportuj komendy wraz z rzeczywistymi wynikami.
 12. Przy równoległej pracy agentów: równolegle wolno prowadzić analizę read-only. Równoległe edycje kodu wyłącznie w osobnych Git worktrees. Nie pozwalaj kilku agentom edytować tego samego checkoutu.
@@ -62,7 +62,7 @@ Nie zakładaj, że powyższy audyt pozostaje prawdziwy po zmianach użytkownika.
 
 ### 2.1. MVP ISIM
 
-1. Jedna aplikacja obsługuje program ISIM oraz zachowane programy informatyczne.
+1. Jedna aplikacja obsługuje program ISIM oraz programy informatyczne w nowym modelu.
 2. Katalog łączy co najmniej istniejące źródło Instytutu Informatyki i publiczne dane z oferty Instytutu Matematycznego w USOSweb UWr.
 3. Przedmioty są wyszukiwalne według nazwy, semestru/edycji, źródła, dyscypliny i lokalnych tagów.
 4. Student może zbudować plan bez logowania. Plany są lokalne w przeglądarce; eksport/import JSON umożliwia backup i przenoszenie.
@@ -98,7 +98,7 @@ To świadoma zmiana koncepcji po PR002b. API pozostaje udokumentowane historyczn
 
 Pełna próba z 2026-12-20 użyła publicznej paginacji HTML z limitem 500 rekordów na stronę. Wykonała 41 sekwencyjnych GET-ów, wszystkie zwróciły HTTP 200; zebrała 20 209 unikalnych kodów, doszła do strony końcowej i nie wykryła duplikatów kodów między stronami. Użytkownik potwierdził kompletność tego zaobserwowanego snapshotu. Potwierdzenie nie przenosi się automatycznie na późniejsze uruchomienia.
 
-Probe odczytał listę kodów i nazw oraz sygnały paginacji. Nie dowodzi jeszcze, że strony szczegółów można stabilnie sparsować dla wszystkich rekordów, ani że późniejszy crawl szczegółów będzie kompletny. PR005 weryfikuje to dla Instytutu Matematycznego. Na próbce Analizy matematycznej 1 strona szczegółów zawierała kursowe wartości ECTS `0 LUB 5.00 LUB 11.00 (w zależności od programu)`, kilka cykli semestralnych, godziny i zaliczenie. Tych warunkowych wartości nie wolno spłaszczać do jednego ECTS; canonical ECTS pozostaje `unknown`. Nie twórz fałszywych szczegółów kursów ani ECTS.
+PR005 sprawdził ofertę IM 26.12.2026. Odczytano 9 stron listy, 261 szczegółów i 660 edycji bez błędów. Kompletność katalogu pozostała `unknown`, ponieważ licznik pochodził z tej samej listy. USOSweb podaje ECTS na poziomie kursu, np. dla Analizy matematycznej 1 „0 LUB 5.00 LUB 11.00 (w zależności od programu)”. Wartość dla wpisu planu zależy od wyboru studenta.
 
 ### 3.3. Wymogi scrapera
 
@@ -209,11 +209,9 @@ planer-uwr-main/
       rules-v1.json
   planer-uwr-scraping/
     spiders/                         # istniejący Scrapy dla II
-    usos/
-      client.py
-      spider.py
-      normalize.py
-      schemas.py
+    usosweb/
+      scrape.py
+      parser.py
       fixtures/
     common/
       manifest.py
@@ -235,12 +233,12 @@ planer-uwr-main/
           explanations.ts
         plans/
           schema.ts
-          migrations.ts
+          storage.ts
       api/
         courses.ts                 # Meteor collections/publications
         courseEditions.ts
         academicTerms.ts
-        rulesets.ts                # może zachować nazwę przez etap migracji
+        rulesets.ts                # wersjonowane reguły programów
         plans.ts                   # kliencka kolekcja + storage
       ui/
         pages/...
@@ -289,15 +287,17 @@ interface Course {
 
 ```ts
 interface CourseEdition {
-  uid: string;                  // `${courseUid}@${termId}` lub bardziej precyzyjny identyfikator edycji
+  uid: string;                  // provider:externalId, niezależny od opcjonalnego terminu
   courseUid: string;
-  termId: string;
+  academicTermUid: string | null;
+  termLabel: string;
   status?: 'offered' | 'not-offered' | 'unknown';
   ects: {
     sourceStatus: 'reported' | 'not-reported' | 'unparsed';
     // SourceStatus describes extraction only, not which value applies to a
     // student's program. Applicability remains unknown until selected per plan entry.
-    // Exact alternatives observed for this edition. Preserve raw labels and
+    sourceScope: 'course' | 'edition';
+    // Preserve raw labels and
     // source provenance; never infer a program-to-option mapping.
     options?: Array<{
       id: string;
@@ -323,7 +323,7 @@ interface CourseEdition {
 }
 ```
 
-Warianty ECTS pochodzą ze źródła i dotyczą konkretnej edycji. Zachowuj ich dokładny tekst, URL i proweniencję; dopuszczaj wartości dziesiętne. Wartość `(brak)` oznacza `unknown` bez opcji. Samo wystąpienie jednej lub kilku wartości w USOS nie rozstrzyga, która dotyczy programu studenta, więc nie ustawiaj automatycznie wyboru planu. Wartość ręczna należy do wpisu planu i nie zmienia katalogu.
+Przy edycji przechowuj warianty i ich zakres. Jeśli źródło podaje ECTS dla całego kursu, oznacz `sourceScope: "course"` i pokaż ten zakres w UI. Zachowaj dokładny tekst, URL i proweniencję. Dopuszczaj liczby dziesiętne. Wartość `(brak)` oznacza brak opcji. Wybór użytkownika dotyczy tylko wpisu planu.
 
 ### 5.3. `AcademicTerm`
 
@@ -342,7 +342,7 @@ interface AcademicTerm {
 }
 ```
 
-Semestr UI ma wynikać z danych, nie z tablicy wpisanej w `ListingWrapper.tsx`.
+Filtry buduj z `AcademicTerm` lub z etykiet `termLabel` w edycjach bez identyfikatora terminu. Zachowaj rozróżnienie między cyklem akademickim a oznaczeniami oferty II. Semestr studiów w planie jest niezależny od terminu oferty.
 
 ### 5.4. Klasyfikacje względem programu
 
@@ -367,18 +367,18 @@ Tę warstwę można uzupełniać ręcznie. Nie klasyfikuj przedmiotu jako matema
 
 - Każdy kurs ma `uid` tekstowe z namespace dostawcy: `uwr-usos:<externalId>`, `ii-enrolment:<externalId>`, `manual:<uuid>`.
 - Nie używaj już globalnego unikalnego indeksu tylko na `{ id: 1 }`.
-- Indeksy: `{ uid: 1 } unique`, `{ provider: 1, externalId: 1 } unique`, `{ termId: 1 }`, `{ courseUid: 1, termId: 1 } unique`.
+- Indeksy w aktywnym katalogu: unikalne `uid` i `provider + externalId`, wyszukiwanie edycji po `courseUid` i `academicTermUid`. Przy wersjonowaniu rekordów uwzględnij identyfikator snapshotu w kluczach. Wiele edycji może mieć pusty identyfikator terminu.
 - Backend importuje idempotentnie przez upsert po `uid`.
 
-### 5.6. Plany i migracja localStorage
+### 5.6. Plany i localStorage
 
-- `CourseEntry` w planie zawiera `courseUid` i opcjonalnie `editionUid`/`termId`; nie przechowuje dostawcy jako luźnej wartości enum.
+- `CourseEntry` w planie zawiera `courseUid` i opcjonalnie `editionUid`; nie przechowuje dostawcy jako luźnej wartości enum.
 - Każdy wpis planu może przechowywać własny `ectsSelection`: wybraną opcję `CourseEdition` albo wartość ręczną z proweniencją. To wybór użytkownika dla tego wpisu, nie globalna zmiana kursu; dwa wpisy tego samego kursu mogą mieć różne wartości.
 - Brak wyboru ECTS pozostaje jawnie nieznany. Nie zapisuj go jako 0 ani nie wybieraj po nazwie programu. Sumy i ewaluator używają wyłącznie jawnie wybranych wartości; brak wyboru przy progu ECTS daje `unknown`/ręczną weryfikację.
 - Nie kopiuj pełnego rekordu przedmiotu do planu. UI rozwiązuje `courseUid` do aktualnego katalogu, a historyczne/nieobecne kursy pokazuje jako unresolved item z zachowaną nazwą snapshotową, jeśli ją zapisano.
 - Nowy klucz: `planer-uwr:plans:v2`.
-- Zaimplementuj walidowane migracje `v1 -> v2`; zachowaj stary zapis aż migracja zakończy się sukcesem. Najpierw wykonaj backup starego JSON do dodatkowego klucza albo pliku; nie usuwaj danych v1.
-- Eksport/import ma mieć `format`, `schemaVersion`, `exportedAt`, `programVersionId` i `plans`. Import ma mieć tryb scalania/duplikaty i komunikaty o nierozpoznanych kursach.
+- Nowy planer używa wyłącznie formatu v2. Wcześniejsze plany i eksporty v1 są poza zakresem. Klucz v1 pozostaw w przeglądarce. Po błędzie odczytu lub walidacji v2 wstrzymaj automatyczny zapis i pokaż komunikat.
+- Eksport/import ma mieć `format`, `schemaVersion`, `exportedAt` i `plans`. Każdy plan ma własne `programVersionId`, które przed przypisaniem reguł może być `null`. Import ma mieć tryb scalania/duplikaty i komunikaty o nierozpoznanych kursach.
 - Obsłuż limity localStorage i zgłoś użytkownikowi błąd zapisu; nie pokazuj fałszywego komunikatu o automatycznym zapisie.
 
 ---
@@ -387,7 +387,7 @@ Tę warstwę można uzupełniać ręcznie. Nie klasyfikuj przedmiotu jako matema
 
 ### 6.1. Dlaczego trzeba go wydzielić
 
-Obecny `Ruleset` jest selektorem pól informatycznych (`courseType`, `effects`). Program ISIM wymaga łączenia przedmiotów obowiązkowych, odpowiedników, wariantów podstawowych/zaawansowanych, limitów liczby zamienników oraz progów ECTS w kategoriach. Nie próbuj rozbudować starego selektora o kolejne numery. Zachowaj stare reguły informatyki przez adapter kompatybilności, a nowy silnik zaprojektuj jako czysty moduł domenowy.
+Obecny `Ruleset` jest selektorem pól informatycznych (`courseType`, `effects`). Program ISIM wymaga łączenia przedmiotów obowiązkowych, odpowiedników, wariantów podstawowych/zaawansowanych, limitów liczby zamienników oraz progów ECTS w kategoriach. Nie próbuj rozbudować starego selektora o kolejne numery. Zaprojektuj czysty moduł domenowy i opisuj programy informatyczne oraz ISIM w tym samym formacie deklaratywnym.
 
 ### 6.2. Deklaratywne rodzaje wymagań
 
@@ -454,7 +454,7 @@ Dodać w dokumentacji prosty proces dla opiekuna projektu: poprawianie klasyfika
 
 - Domyślnie pokazuj wszystkie dostępne przedmioty z możliwością filtrowania.
 - Filtry: tekst, źródło (`Wszystkie`, `Informatyka`, `USOS`), dyscyplina, semestr/edycja, typ zajęć, egzamin, ECTS (tylko znane wartości).
-- Semestry generuj z `AcademicTerm`/`CourseEdition`, sortuj według `orderKey`/dat. Nie trzymaj aktualnych semestrów w stałej tablicy.
+- Terminy oferty generuj z `AcademicTerm` i `CourseEdition.termLabel`. Sortuj według dostępnych dat lub `orderKey`, a przy ich braku według etykiety. Nie trzymaj aktualnych semestrów w stałej tablicy.
 - Usuń arbitralny `limit: 20`; wprowadź paginację/limit batcha z przyciskiem „pokaż więcej” albo wirtualizację, zależnie od rzeczywistej wielkości katalogu.
 - Karta kursu pokazuje źródło, link źródłowy, status oferty, poziom pewności ECTS i oznaczenia dyscypliny.
 - Kurs spoza programu można dodać do planu, ale nie powinien automatycznie zwiększać kategorii wymagań bez klasyfikacji.
@@ -508,15 +508,15 @@ Dodać w dokumentacji prosty proces dla opiekuna projektu: poprawianie klasyfika
 - Stan unknown przy brakującym ECTS/klasyfikacji.
 - Wersje reguł dla różnych roczników.
 
-### 8.4. Testy planu i migracji
+### 8.4. Testy planu
 
-- `v1 -> v2` ze wszystkimi źródłami `courses`, `offer`, `custom`.
-- Uszkodzony zapis v1 nie może skasować kopii.
-- Export/import round trip.
+- Utworzenie planu v2 z kursami II, IM i własnymi. Odrzucenie eksportu o nieobsługiwanej wersji bez zmiany planów.
+- Uszkodzony zapis v2 nie może zostać nadpisany podczas startu.
+- Eksport i import kilku planów w jednym pliku zachowuje wersję programu każdego planu, także dla różnych roczników i planu bez reguł.
 - Import dwukrotny i rozwiązywanie duplikatów.
 - Kurs nieobecny w katalogu po imporcie nadal zachowuje się poprawnie.
 - Wpis planu może nie mieć wyboru ECTS, wybrać opcję źródłową albo mieć wartość ręczną; różne wpisy tego samego kursu zachowują niezależne wybory.
-- Migracja i export/import zachowują wybór/proweniencję, a brak wyboru pozostaje unknown.
+- Eksport i import zachowują wybór/proweniencję, a brak wyboru pozostaje unknown.
 
 ### 8.5. Testy UI/e2e
 
@@ -534,21 +534,23 @@ Każdy branch: mały scope, jeden PR, testy, review, squash merge. Branch startu
 
 ### 9.2. Kolejność PR-ów
 
+Po PR005 realizuj kolejno **006 → 007 → 010 → 008 → 009 → 011 → 012**. Numery identyfikują zakresy. Weryfikację dokumentów dla rocznika 2025 rozpocznij równolegle z PR006 w trybie odczytu.
+
 | PR | Branch | Cel | Główne obszary | Zależności |
 |---:|---|---|---|---|
 | 001 | `chore/baseline-ci-and-status` | Potwierdzić build/test, dodać CI i log statusu, zachować aktualne zachowanie | `.github/workflows`, testy, `docs/` | Start z `main` |
 | 002 | `spike/usos-api-discovery` | Udowodnić sposób wyszukiwania jednostek i kompletność katalogu USOS UWr; raport + fixtures | `planer-uwr-scraping/usos_probe/`, `docs/data-sources/` | PR 001 |
 | 002a | `spike/usosweb-html-discovery` | Sprawdzić ograniczonym probe’em publiczną paginację HTML katalogu USOSweb jako alternatywę dla niedostępnego hosta API | `planer-uwr-scraping/usos_probe/`, `docs/data-sources/` | PR 002 |
 | 002b | `spike/usosweb-full-enumeration` | Spróbować przejść wszystkie strony publicznego katalogu HTML z kontrolą paginacji, liczności i ograniczeń żądań | `planer-uwr-scraping/usos_probe/`, `docs/data-sources/` | PR 002a |
-| 003 | `feat/catalog-domain-v2` | Dodać source-qualified Course, CourseEdition, AcademicTerm i import manifest; kompatybilność wsteczna | `imports/domain/catalog/`, `imports/api/`, walidatory | PR 002, 002a i 002b zaakceptowane; kontrakt na podstawie raportów |
+| 003 | `feat/catalog-domain-v2` | Dodać source-qualified Course, CourseEdition, AcademicTerm i import manifest | `imports/domain/catalog/`, `imports/api/`, walidatory | PR 002, 002a i 002b zaakceptowane; kontrakt na podstawie raportów |
 | 004 | `feat/ii-catalog-adapter-v2` | Przekształcić istniejący output Scrapy II do wspólnego modelu | `planer-uwr-scraping/`, fixtures | PR 003 |
 | 005 | `feat/usosweb-html-scraper` | Dodać scraper publicznej oferty Instytutu Matematycznego (unit code 2812), parsujący listę/opis/stronę przedmiotu i idempotentny eksport canonical JSON z manifestem | `planer-uwr-scraping/usosweb/`, fixtures, `docs/data-sources/` | PR 002b + PR 003 |
 | 006 | `feat/catalog-import-pipeline` | Walidacja manifestu i atomowy upsert do MongoDB; indeksy provider/uid; zachowanie ostatniego kompletnego katalogu oraz surowych wariantów ECTS | `server/imports/`, `imports/api/`, testy integracyjne | PR 004 + PR 005 |
-| 007 | `feat/plan-schema-v2` | Zmienić referencje planu na `courseUid`; migracja localStorage v1; export/import v2; per-entry wybór ECTS | `imports/domain/plans/`, `imports/api/plans.ts`, landing page | PR 003 |
-| 008 | `feat/program-requirement-engine` | Czysty evaluator deklaratywnych reguł i adapter starych informatycznych rulesets; liczyć tylko jawnie wybrane ECTS wpisów planu | `imports/domain/programs/`, testy domenowe | PR 003 + PR 007 |
-| 009 | `feat/isim-program-v1` | Wprowadzić draft reguł ISIM z pełnym rejestrem źródeł i testami; status `draft` do akceptacji | `docs/programs/isim/`, `imports/domain/programs/` | PR 008 + ręczna weryfikacja dokumentu |
-| 010 | `feat/catalog-multisource-ui` | Multi-source search, dynamiczne semestry, brak arbitralnego limitu 20, oznaczenia pochodzenia i wybór ECTS na wpisie planu | `imports/ui/pages/PlanPage/Listing/`, `CourseWrapper`, CSS | PR 006 + PR 007 |
-| 011 | `feat/isim-requirements-ui` | Widok wymagań, status fulfilled/not-fulfilled/unknown/manual-review, wyjaśnienia | `RulesetSummary`, nowy panel UI | PR 009 + PR 010 |
+| 007 | `feat/plan-schema-v2` | Zmienić referencje planu na `courseUid`; localStorage i eksport/import v2; wybór ECTS na wpisie | `imports/domain/plans/`, `imports/api/plans.ts`, landing page | PR 006 |
+| 010 | `feat/catalog-multisource-ui` | Multi-source search, dynamiczne semestry, brak arbitralnego limitu 20, oznaczenia pochodzenia i wybór ECTS na wpisie planu | `imports/ui/pages/PlanPage/Listing/`, `CourseWrapper`, CSS | PR 007 |
+| 008 | `feat/program-requirement-engine` | Czysty evaluator deklaratywnych reguł dla ISIM i Informatyki; liczyć tylko jawnie wybrane ECTS wpisów planu | `imports/domain/programs/`, testy domenowe | PR 010 |
+| 009 | `feat/isim-program-v1` | Wprowadzić reguły ISIM i Informatyki z pełnym rejestrem źródeł i testami; status `draft` do akceptacji | `docs/programs/`, `imports/domain/programs/` | PR 008 + ręczna weryfikacja dokumentów |
+| 011 | `feat/isim-requirements-ui` | Widok wymagań, status fulfilled/not-fulfilled/unknown/manual-review, wyjaśnienia | `RulesetSummary`, nowy panel UI | PR 009 |
 | 012 | `test/isim-e2e-and-docs` | E2E, scenariusz demo, instrukcja instalacji/importu, raport końcowy | `tests/`, docs, CI | PR 006–011 |
 | 013 | `chore/runtime-modernization-spike` | Osobna analiza aktualizacji Meteor/Node/Mongo i plan migracji bez zmiany MVP | Dockerfile, compose, ADR | Po PR 012; osobna decyzja |
 
@@ -566,9 +568,9 @@ flowchart TD
   P5[005 USOSweb HTML scraper]
   P6[006 import pipeline]
   P7[007 plan schema v2]
+  P10[010 multisource UI]
   P8[008 rules engine]
   P9[009 ISIM rules v1]
-  P10[010 multisource UI]
   P11[011 ISIM requirements UI]
   P12[012 E2E + docs]
   P13[013 runtime modernization spike]
@@ -577,14 +579,11 @@ flowchart TD
   P3 --> P5
   P4 --> P6
   P5 --> P6
-  P3 --> P7
-  P7 --> P8
-  P3 --> P8
-  P8 --> P9
-  P6 --> P10
+  P6 --> P7
   P7 --> P10
+  P10 --> P8
+  P8 --> P9
   P9 --> P11
-  P10 --> P11
   P6 --> P12
   P7 --> P12
   P8 --> P12
@@ -635,15 +634,15 @@ flowchart TD
 - Dodaj nowe typy i schematy; nie usuwaj jeszcze starych typów.
 - Dodaj `uid` namespaced, CourseEdition, AcademicTerm, manifest importu.
 - Dodaj testy kolizji ID i parsowania niekompletnych danych.
-- Utrzymaj adaptery zgodności dla starych rekordów.
+- Zachowaj identyfikatory źródłowe i sprawdzaj referencje między rekordami.
 - Acceptance: równocześnie może istnieć `ii-enrolment:12` i `uwr-usos:12`; schemat nie zakłada ECTS obowiązkowego.
 
 #### PR 004 — `feat/ii-catalog-adapter-v2`
 
 - Zachowaj obecne Scrapy spiders; dodaj mapowanie istniejących `courses.json` i `offer.json` do `Course`/`CourseEdition`.
-- Nie wyrzucaj pól `courseType`, `effects`, `tags`; przenieś je do lokalnej metadanej/klasyfikacji źródła, by stare rulesets działały.
+- Nie wyrzucaj pól `courseType`, `effects`, `tags`; zachowaj je w metadanych źródła do przyszłej klasyfikacji programowej.
 - Testy fixtures dla obu plików i niepoprawnych wierszy.
-- Acceptance: dane informatyczne w UI mają te same nazwy/ECTS/semestrowe źródła co przed zmianą.
+- Acceptance: adapter zachowuje nazwy, ECTS, etykiety semestrów i metadane źródłowe II.
 
 #### PR 005 — `feat/usosweb-html-scraper`
 
@@ -661,23 +660,32 @@ flowchart TD
 - Indeksy unikalne dla `uid`, provider+externalId, CourseEdition key.
 - `server/main.ts` nie importuje tylko raz przy pustej bazie; rozdziel inicjalizację seedów od jawnego procesu importu.
 - Nie uruchamiaj scraping w `Meteor.startup` dla każdego procesu serwera.
-- Acceptance: powtórny import daje identyczny stan; zły/partial manifest nie nadpisuje complete snapshot; raw ECTS, rozpoznane opcje, etykiety, URL i proweniencja pozostają w CourseEdition bez wyboru opcji za użytkownika.
+- Waliduj pełne pliki obu adapterów wraz z metadanymi. Zachowaj klasyfikacje II, etykiety terminów, opis, godziny, zaliczenie, URL i surowy ECTS. Rozpoznane warianty zapisz z zakresem źródła. Uwzględnij metadane w identyfikacji wersji danych.
+- Publikuj osobno dla każdego dostawcy. Odrzuć `partial`, błędy i niespójne referencje. `unknown` dopuszczaj wyłącznie do jawnie wybranego, odizolowanego katalogu testowego po walidacji i sprawdzeniu dowodów pobrania. Pokaż status użytkownikowi. Aktywacja katalogu wymaga potwierdzonej kompletności konkretnej wersji.
+- Acceptance: odczyt po zapisie zachowuje metadane i warianty. Powtórny import daje identyczny stan. Zmiana samego ECTS jest wykrywana. Błąd w połowie importu i niepełny snapshot nie zmieniają aktywnych danych. Sprawdź, że nawet przy pierwszym imporcie `unknown` trafia wyłącznie do katalogu testowego i nie aktywuje danych. Sprawdź oba adaptery na fixtures oraz dostępnych zrzutach lokalnych.
 
 #### PR 007 — `feat/plan-schema-v2`
 
-- Zmień `CourseEntry` na `courseUid` + opcjonalne `editionUid`/snapshot display fields.
-- Dodaj migracje z zachowaniem starego klucza i backupu.
+- Zmień `CourseEntry` na `courseUid` + opcjonalne `editionUid` i nazwę z chwili dodania. Przed PR009 umożliwiaj utworzenie planu z podaną liczbą semestrów bez przypisanej wersji programu.
+- Zapisuj plany v2 pod osobnym kluczem. Sprawdź wersję i poprawność całego pliku przed importem.
 - Wspieraj `custom` z UUID, bez konfliktu z ID źródeł.
 - Dodaj per-entry `ectsSelection` (wybrana opcja edycji albo ręczna wartość z proweniencją), z obsługą ułamkowych ECTS; nie zapisuj wyboru na globalnym kursie.
-- Migracja v1 zachowuje wszystkie wpisy i nie zgaduje, do którego wariantu źródłowego należał dawny ECTS. Historyczne wpisy bez bezpiecznego mapowania pozostają bez wyboru (`unknown`); istniejące jawnie wpisane ECTS kursu własnego można zachować jako ręczny wybór wpisu.
 - Export/import v2 z walidacją i obsługą duplikatów.
-- Acceptance: fixture v1 z każdego obecnego `source` migruje do v2 bez utraty wpisów; brak niejednoznacznego wyboru zostaje unknown; round trip eksport/import zachowuje semestry, wpisy i ich wybory ECTS.
+- Acceptance: zapis i ponowne otwarcie oraz eksport i import v2 zachowują semestry, wpisy, wybory ECTS i ich pochodzenie.
+
+#### PR 010 — `feat/catalog-multisource-ui`
+
+- Zmień UI na nowe modele, filtry i dynamiczne terminy.
+- Usuń `limit: 20`; wprowadź paginację/„load more” i zachowaj drag-and-drop.
+- Pokaż źródło, URL, pewność ECTS, brakujące dane i status katalogu. Dla planu bez reguł pokaż sumy wybranych ECTS i liczbę brakujących wyborów.
+- Przy wpisie planu pokaż dokładny tekst i dostępne opcje ECTS źródła oraz pole wartości ręcznej; wybór zmienia wyłącznie ten wpis i nie sugeruje mapowania opcji na program.
+- Acceptance: w katalogu testowym użytkownik znajduje kursy obu źródeł, filtruje po etykietach terminów, dodaje kurs IM, wybiera ECTS i odzyskuje wybór po eksporcie oraz imporcie. Sprawdź też brak wyboru i ręczną wartość.
 
 #### PR 008 — `feat/program-requirement-engine`
 
 - Czysty moduł domenowy, bez `Meteor`, `Mongo`, `React`.
 - Implementuje rodzaje wymagań z §6.2 i stany z §6.3.
-- Adapter starych informatycznych `Rulesets` zachowuje dotychczasowe podsumowanie.
+- Użyj wspólnego modelu deklaratywnego dla wszystkich programów. Sprawdź działanie reguł na przykładach Informatyki i ISIM.
 - Sumy ECTS czytają `ectsSelection` z każdego wpisu planu, nie wariant z katalogu; pominięty wybór nie jest 0 ani automatycznym zaliczeniem.
 - Acceptance: testy na granicach progów, wariantach, braku danych, odpowiednikach, powtarzanych kursach i wielu kategoriach.
 
@@ -685,24 +693,17 @@ flowchart TD
 
 - Odczytaj oficjalny program i komentarz do programu, znajdź wersję dla kohorty 2025 (albo zapisz nierozstrzygnięte).
 - Przepisz wszystkie wymagania i wyjątki do `rules-v1.json`; każda reguła ma źródło: link, strona, tabela/sekcja.
+- Przygotuj także reguły Informatyki w nowym formacie, z osobnym rejestrem źródeł.
 - Wprowadź ekwiwalencje matematyczne/informatyczne i limity wariantów podstawowych zgodnie z dokumentem.
 - Nie zgaduj mapowań nazw kursów USOS — trzymaj mapowania w oddzielnym pliku classification.
 - `status=draft` do ręcznego przeglądu przez studenta/tutora.
 - Acceptance: testy reguł z ręcznie obliczonymi scenariuszami; raport wszystkich reguł bez źródła = zero.
 
-#### PR 010 — `feat/catalog-multisource-ui`
-
-- Zmień UI na nowe modele, filtry i dynamiczne terminy.
-- Usuń `limit: 20`; wprowadź paginację/„load more” i zachowaj drag-and-drop.
-- Pokaż source, url, ECTS confidence, unknown data.
-- Przy wpisie planu pokaż dokładny tekst i dostępne opcje ECTS źródła oraz pole wartości ręcznej; wybór zmienia wyłącznie ten wpis i nie sugeruje mapowania opcji na program.
-- Acceptance: użytkownik może znaleźć kurs z obu providerów; semestry wynikają z katalogu, a nie stałej.
-
 #### PR 011 — `feat/isim-requirements-ui`
 
 - Podsumowanie pokazuje wszystkie stany z evaluator.
 - Każde wymaganie wyjaśnia obliczenie i wymienia kursy zaliczane do progu.
-- Wersja programu i rocznik widoczne; status draft wyraźnie oznaczony.
+- Pozwól przypisać wersję programu do planu. Wersja programu i rocznik widoczne; status draft wyraźnie oznaczony.
 - Acceptance: brakujący ECTS daje unknown, nie false pass; `manual-review` nie jest automatycznie zaliczany.
 
 #### PR 012 — `test/isim-e2e-and-docs`
@@ -731,7 +732,7 @@ flowchart TD
 - **Catalog worker:** implementuje jeden branch związany z modelem/importem; nie zmienia wymagań ISIM ani UI poza kontraktem.
 - **Rules worker:** implementuje wyłącznie silnik i testy domenowe; nie edytuje importerów.
 - **UI worker:** implementuje wyłącznie interfejs na zatwierdzonych typach.
-- **Reviewer:** read-only code review: correctness, security, migration, test omissions, source provenance.
+- **Reviewer:** read-only code review: correctness, security, storage, test omissions, source provenance.
 
 ### 10.2. Bezpieczna równoległość
 
@@ -748,14 +749,14 @@ flowchart TD
 MVP jest ukończone dopiero gdy wszystkie poniższe punkty są spełnione:
 
 - [ ] Aplikacja buduje się od czystego checkoutu; dokładna komenda i log są zapisane.
-- [ ] Istniejące programy informatyczne nadal tworzą i oceniają plany poprawnie.
+- [ ] Nowe plany Informatyki i ISIM są oceniane według wersjonowanych reguł.
 - [ ] Scraper publicznej oferty Instytutu Matematycznego w USOSweb raportuje jawnie kompletność listy i stron szczegółów dla konkretnego snapshotu; częściowy crawl nie zastępuje ostatniego kompletnego katalogu.
 - [ ] Scraper USOSweb korzysta wyłącznie z publicznych stron i nie pobiera prywatnych danych studenta.
 - [ ] Import danych jest idempotentny i nie nadpisuje ostatniego dobrego katalogu partial snapshotem.
 - [ ] ID providerów nie kolidują.
 - [ ] ECTS i egzamin mają provenance/unknown semantics.
 - [ ] Źródłowe warianty ECTS są zachowane bez automatycznego przypisania do programu; wybór ECTS jest per wpis planu, a brak wyboru pozostaje unknown.
-- [ ] LocalStorage v1 migruje do v2 bez utraty danych; export/import round trip przechodzi testy.
+- [ ] Zapis, odczyt oraz eksport i import planu v2 zachowują wszystkie wpisy i wybory ECTS.
 - [ ] Program ISIM jest przypisany do poprawnej wersji i rocznika; każda reguła ma wskazane oficjalne źródło.
 - [ ] Silnik poprawnie raportuje fulfilled/not-fulfilled/unknown/manual-review.
 - [ ] UI pokazuje przedmioty matematyczne i informatyczne oraz dynamiczne semestry.
@@ -776,11 +777,13 @@ MVP jest ukończone dopiero gdy wszystkie poniższe punkty są spełnione:
 | Klasyfikacja kursów | sama jednostka/nazwa nie wystarcza do rozpoznania kategorii programu | Proponować mapowania, wymagać jawnego źródła i ręcznej akceptacji |
 | Prawa do danych | dokumentacja USOS wspomina o copyright danych publicznych | Zminimalizować replikację opisów; sprawdzić warunki użycia przed publicznym wdrożeniem |
 | Runtime | Node 14/Mongo 4.4/Meteor 2.16 są stare | osobny ADR i upgrade po testach, bez mieszania z funkcjami ISIM |
-| Plany historyczne | obecna wersja v1 ma własny format i istniejące plany | migracja v1->v2, backup i raport o nierozpoznanych kursach |
+| Plany historyczne | Nowy planer zaczyna od pustego zestawu planów v2 | Opisz w README zakres obsługiwanych formatów i oddzielny klucz zapisu |
 
 ---
 
 ## 13. Plan uruchamiania Codex
+
+W istniejącym repozytorium zacznij od sprawdzenia Git i dziennika wdrożenia. Punkty 1–4 dotyczą pierwszego uruchomienia z archiwum.
 
 Szczegóły komend i inicjalizacji Git są w `REPO_SETUP.md`. Zasada pracy:
 

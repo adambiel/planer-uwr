@@ -14,12 +14,12 @@ recorded here.
 | 002b | `spike/usosweb-full-enumeration` | Accepted locally; 41 pages, 20,209 unique codes; user confirmed completeness for the observed 2026-12-20 catalog |
 | 003 | `feat/catalog-domain-v2` | Accepted and merged locally as `5ffc98b`; not pushed |
 | 004 | `feat/ii-catalog-adapter-v2` | Accepted and merged locally as `178a78f`; not pushed; 18 offline tests and build checks pass; live scraper output unavailable |
-| 005 | `feat/usosweb-html-scraper` | Accepted and merged locally as `0444696`; not pushed; 28 Python tests and build checks pass; full 261-detail crawl not run |
+| 005 | `feat/usosweb-html-scraper` | Accepted and merged locally as `0444696`; not pushed; 28 Python tests and build checks pass; full 261-detail run recorded below |
 | 006 | `feat/catalog-import-pipeline` | Not started |
 | 007 | `feat/plan-schema-v2` | Not started |
+| 010 | `feat/catalog-multisource-ui` | Not started |
 | 008 | `feat/program-requirement-engine` | Not started |
 | 009 | `feat/isim-program-v1` | Not started |
-| 010 | `feat/catalog-multisource-ui` | Not started |
 | 011 | `feat/isim-requirements-ui` | Not started |
 | 012 | `test/isim-e2e-and-docs` | Not started |
 | 013 | `chore/runtime-modernization-spike` | Not started |
@@ -242,3 +242,8 @@ updated record and preservation of unmatched data, and is discovered by CI.
 - No selection means `unknown`, never zero. Evaluator/sums must use only explicit plan-entry selections. PR007 owns schema, migration, and export/import; PR008 evaluator semantics; PR010 UI.
 - Legacy v1 plan migration must preserve entries and must not guess a variant mapping. Old items with no safe per-entry mapping remain unselected/unknown; explicitly user-entered custom-course ECTS may be preserved as a manual per-entry selection.
 - This is a documented design decision only. No application behavior has been implemented or verified in this change.
+
+
+## Scope decision after PR005
+
+The user dropped backward compatibility. This supersedes the earlier v1 migration requirement. The MVP uses separate v2 storage and a common rules format. The next steps in ROADMAP §9 are 006 → 007 → 010 → 008 → 009 → 011 → 012. This is a planning change.

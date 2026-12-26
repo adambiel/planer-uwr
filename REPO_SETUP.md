@@ -65,16 +65,15 @@ Zanim agent rozpocznie edycję, utwórz osobny worktree dla danego branchu. Przy
 ```bash
 # z głównego checkoutu, gdy main jest czysty i aktualny
 git switch main
-git pull --ff-only
 mkdir -p ../planer-worktrees
-git worktree add ../planer-worktrees/isim-usos-importer \
-  -b feat/usos-api-importer main
+git worktree add ../planer-worktrees/catalog-import-pipeline \
+  -b feat/catalog-import-pipeline main
 
-cd ../planer-worktrees/isim-usos-importer
+cd ../planer-worktrees/catalog-import-pipeline
 codex
 ```
 
-W tym Codex uruchom prompt tylko dla `feat/usos-api-importer` i wskaż odpowiedni PR z ROADMAP. Drugi agent dostaje inny worktree i branch. Nie uruchamiaj dwóch writerów w jednym folderze.
+W tym Codex uruchom prompt tylko dla `feat/catalog-import-pipeline` i wskaż odpowiedni PR z ROADMAP. Drugi agent dostaje inny worktree i branch. Nie uruchamiaj dwóch writerów w jednym folderze.
 
 Po skończonym zadaniu wróć do głównego checkoutu i sprawdź:
 
@@ -84,7 +83,7 @@ git branch --all
 git status --short
 ```
 
-Po review możesz lokalnie scalić branch (preferuj squash merge przez PR w GitHubie). Nie usuwaj worktree przed sprawdzeniem diffu i testów.
+Po review i wyraźnej zgodzie użytkownika możesz lokalnie scalić branch (preferuj squash merge przez PR w GitHubie). Nie usuwaj worktree przed sprawdzeniem diffu i testów.
 
 ## Zalecany sposób pracy
 
