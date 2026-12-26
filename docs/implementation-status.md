@@ -17,8 +17,8 @@ recorded here.
 | 005 | `feat/usosweb-html-scraper` | Accepted and merged locally as `0444696`; not pushed; 28 Python tests and build checks pass; full 261-detail run recorded below |
 | 006 | `feat/catalog-import-pipeline` | Accepted and merged locally as `1881a52`. |
 | 007 | `feat/plan-schema-v2` | Accepted and merged locally as `4d5c514`. |
-| 010 | `feat/catalog-multisource-ui` | Ready for review locally. |
-| 008 | `feat/program-requirement-engine` | Not started |
+| 010 | `feat/catalog-multisource-ui` | Accepted and merged locally as `8dd36ae`. |
+| 008 | `feat/program-requirement-engine` | Ready for review locally. |
 | 009 | `feat/isim-program-v1` | Not started |
 | 011 | `feat/isim-requirements-ui` | Not started |
 | 012 | `test/isim-e2e-and-docs` | Not started |
@@ -286,3 +286,14 @@ The server seeds rules at startup. The catalog is loaded explicitly from the com
 - Independent review led to a single scroll container for semesters, a total count of missing choices, discipline and tag filters and a guard for source credits outside the plan range. Follow-up review found no blockers.
 - `docker build --tag planer-uwr-webapp:pr010-final .` passed. Firefox with geckodriver on port 4447 tested the local app on port 3077. `python3 /tmp/planer-pr010-ui.py` verified 662 editions, loading more results, II tag and IM term filters, adding both sources, choosing zero, clearing, entering 2.5 manually and choosing 11 ECTS. It verified reload, keyboard drag from semester 2 to 3, export and reimport with the selection intact. The initial search expectation was corrected because the code prefix also matched Analiza matematyczna 1 (AI).
 - `python3 /tmp/planer-pr010-active.py` against the same image and database without test settings showed zero editions and no test banner. `git diff --check` and `git diff --cached --check` passed.
+
+## PR008 program requirement engine
+
+- PR010 was accepted and merged locally with `git merge --ff-only feat/catalog-multisource-ui`. PR008 uses `feat/program-requirement-engine`.
+- The pure TypeScript evaluator handles the eight rule kinds in ROADMAP §6. It reads plan selections, edition exam flags, classifications and manual decisions. The rules and classifications reference the document registry using `documentId:location`. Each cohort must have a required rule. A manual decision is scoped to the plan, program version and cohort.
+- Repeated course UIDs count once. Missing or conflicting credits and exam flags yield `unknown` for affected rules. A missing classification affects category and variant checks. Advisory checks do not change the overall status. Tests use synthetic rules only. Official program data and the requirements UI belong to PR009 and PR011.
+- `node_modules/.bin/tsc --skipLibCheck --target es2018 --module commonjs --strict --types node,mocha --esModuleInterop --outDir .meteor/local/program-tests tests/programs.ts` followed by `npx -p mocha@9.2.2 mocha .meteor/local/program-tests/tests/programs.js` passed 6 focused tests in Node 14.17.6.
+- Host `npm test --prefix planer-uwr-webapp` failed because npm is unavailable. With a temporary MongoDB 4.4 replica set on port 3001, `docker cp -a planer-uwr-webapp/. pr008-suite:/home/appuser/planer-uwr-webapp/` and `docker start -a pr008-suite` ran `meteor test --once --driver-package meteortesting:mocha` using the PR006 builder. The first run failed 6 tests because Meteor translated BigInt exponentiation to Math.pow. Scaling decimal digits before conversion fixed this. The repeated run passed 22 server tests. The image emitted a non-fatal missing ps warning.
+- `python3 -m unittest discover -s planer-uwr-scraping -p 'test_*.py'` passed 28 tests. `docker compose --env-file .env.example config -q` and `docker build --check .` passed. `node_modules/.bin/tsc --noEmit --skipLibCheck --incremental false --pretty false` reported 12 existing TS7015 errors in RuleEntry.tsx.
+- Independent review led to checking classification references, binding manual decisions to their context and rejecting cohorts without required rules. Follow-up review found no blockers.
+- `docker build --tag planer-uwr-webapp:pr008-final .` passed. `git diff --check` and `git diff --cached --check` passed.
