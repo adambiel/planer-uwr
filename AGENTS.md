@@ -15,6 +15,7 @@
 - Keep source provider IDs namespaced (`provider:externalId`). Never assume numeric IDs are globally unique.
 - Keep raw source data, normalized catalog data, program-specific classifications, and student plans as distinct layers.
 - Treat USOS ECTS simplification as an estimate unless independently verified. Missing data is `unknown`, never 0.
+- Preserve source-reported ECTS alternatives on the relevant `CourseEdition`, including raw labels and provenance. Do not infer which alternative applies to ISIM, Informatics, or another program. A student's selected ECTS value belongs to that specific plan entry; missing selection remains `unknown` and contributes no numeric total.
 - Scrape only the public USOSweb offer of Instytut Matematyczny for the USOS adapter (observed unit code `2812`). Other units have incompatible descriptions and must be excluded. Record listing/detail completeness separately and fail closed on partial snapshots. Do not treat historical API discovery as authorization to build an API client.
 - All import operations must be idempotent and preserve the last known-good catalog on failure.
 - Keep the rule evaluator pure TypeScript: no Meteor, MongoDB, React, filesystem, or network dependencies.

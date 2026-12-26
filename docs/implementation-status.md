@@ -232,3 +232,13 @@ updated record and preservation of unmatched data, and is discovered by CI.
 - Command: `python3 -m usosweb.scrape --max-pages 20 --max-details 261 --output /tmp/usosweb-pr005-full-20261226.json --cache-dir /tmp/usosweb-pr005-full-cache-20261226` from `planer-uwr-scraping/`. The first run was interrupted by a server restart after 191 cached HTML pages; rerun reused cache and exited 0.
 - Result: 9/9 listing responses and 261/261 detail responses HTTP 200; terminal listing reached; 261 unique codes matched declared count; 261/261 detail pages parsed; 660 editions emitted; zero parser/request errors. Overall manifest remained `unknown` because the declared listing count is not independent evidence. JSON and cache are stored under `/tmp`, outside Git.
 - Assessment: all 261 course details had raw ECTS text, but 32 reported `(brak)` and some values were conditional variants (for example `0 LUB 5.00 LUB 11.00`). All 660 canonical ECTS values remain `unknown`. All 660 edition entries had cycle, date period, hours, and assessment text. Listing short descriptions were present for 164 courses and missing for 97; detail short descriptions are used as fallback when available.
+
+
+## User decision: ECTS variants and plan-entry selection (2026-12-26)
+
+- User proposed that ECTS be variant-based and that the student choose the applicable value while planning. Recorded as a product decision in `ROADMAP.md` and `AGENTS.md`.
+- Source ECTS alternatives and their raw labels/provenance belong to the relevant `CourseEdition`. No source alternative is automatically mapped to ISIM, Informatics, or another program.
+- A student's choice belongs to an individual plan entry and may select a source option or hold a manually entered value. It does not modify the shared catalog; different plan entries for the same course may have different selections.
+- No selection means `unknown`, never zero. Evaluator/sums must use only explicit plan-entry selections. PR007 owns schema, migration, and export/import; PR008 evaluator semantics; PR010 UI.
+- Legacy v1 plan migration must preserve entries and must not guess a variant mapping. Old items with no safe per-entry mapping remain unselected/unknown; explicitly user-entered custom-course ECTS may be preserved as a manual per-entry selection.
+- This is a documented design decision only. No application behavior has been implemented or verified in this change.
