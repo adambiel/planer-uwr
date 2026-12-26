@@ -15,7 +15,7 @@ recorded here.
 | 003 | `feat/catalog-domain-v2` | Accepted and merged locally as `5ffc98b`; not pushed |
 | 004 | `feat/ii-catalog-adapter-v2` | Accepted and merged locally as `178a78f`; not pushed; 18 offline tests and build checks pass; live scraper output unavailable |
 | 005 | `feat/usosweb-html-scraper` | Accepted and merged locally as `0444696`; not pushed; 28 Python tests and build checks pass; full 261-detail run recorded below |
-| 006 | `feat/catalog-import-pipeline` | Not started |
+| 006 | `feat/catalog-import-pipeline` | Ready for review locally. Import and recovery tested on MongoDB 4.4. |
 | 007 | `feat/plan-schema-v2` | Not started |
 | 010 | `feat/catalog-multisource-ui` | Not started |
 | 008 | `feat/program-requirement-engine` | Not started |
@@ -247,3 +247,19 @@ updated record and preservation of unmatched data, and is discovered by CI.
 ## Scope decision after PR005
 
 The user dropped backward compatibility. This supersedes the earlier v1 migration requirement. The MVP uses separate v2 storage and a common rules format. The next steps in ROADMAP §9 are 006 → 007 → 010 → 008 → 009 → 011 → 012. This is a planning change.
+
+## PR006 catalog import pipeline
+
+The server seeds rules at startup. The catalog is loaded explicitly from the complete JSON envelope of either adapter. Run these commands from `planer-uwr-webapp/` with development dependencies installed. The CLI uses the database named by `MONGO_URL`.
+
+- `node .meteor/local/catalog/server/imports/cli.js --check tests/fixtures/im.json` validates without a database and prints the provider, completeness, revision and record count.
+- `node .meteor/local/catalog/server/imports/cli.js --test tests/fixtures/ii.json` writes to isolated test collections. The live IM file and the II adapter output both report `unknown`.
+- `npm run catalog:import -- --active FILE APPROVED_REVISION` requires a complete manifest and the exact revision independently confirmed by the operator. Partial inputs and reported errors are rejected in every mode.
+- Each provider has a single published revision. Records are staged in batches, verified on readback and published by replacing one header. Previous revisions remain available to existing readers. The Meteor subscription `catalog.active` pins the active revisions until resubscription. Test collections are server-only. PR010 owns the UI.
+- The full IM file from PR005 was copied to an isolated Docker workspace as `full.json`. `npm run catalog:import -- --test full.json` returned `unknown`, 921 records (261 courses, 660 editions). Of the editions, 102 had multiple source options, 162 had missing ECTS and 396 had one option. No unparsed ECTS remained. No option was assigned to a program.
+- `CATALOG_TEST_IM_PATH=full.json npm run catalog:test` passed with Node 14.17.6 and an isolated MongoDB 4.4 instance. Tests used both adapter fixtures and interrupted the full import after 100 writes. The prior version stayed readable. Retry and replay returned the same 921 records. The test activated only a synthetic complete II manifest in a disposable database. No live II snapshot was available.
+- `python3 -m unittest discover -s planer-uwr-scraping -p 'test_*.py'` passed 28 tests. `python3 -m compileall -q planer-uwr-scraping`, `docker compose --env-file .env.example config -q` and `docker build --check .` passed. Host `npm test --prefix planer-uwr-webapp` failed with `npm: command not found`.
+- Independent review identified a stale subscription header, insufficient URL and edition checks and a single-batch interruption test. The changes pin the header, reject invalid metadata and exercise recovery with the full IM file.
+- Parallel document research identified the [WMI student page](https://wmi.uwr.edu.pl/isim-studenci/), [2022 program](https://wmi.uwr.edu.pl/wp-content/uploads/sites/288/2024/04/program_isim_2022.pdf) and [October 2024 commentary](https://wmi.uwr.edu.pl/wp-content/uploads/sites/288/2024/10/komentarz-ISIM-10.2024-1.pdf). Later resolutions for the 2025 cohort still need verification before PR009.
+- `docker build --tag planer-uwr-webapp:pr006-final .` and `docker build --target builder --tag planer-uwr-webapp:pr006-builder-final .` passed. `docker run --rm --network host --workdir /home/appuser/planer-uwr-webapp --entrypoint /home/appuser/.meteor/meteor planer-uwr-webapp:pr006-builder-final test --once --driver-package meteortesting:mocha` passed 9 server tests with a temporary local replica set on port 3001. The image lacked `ps` and emitted a warning. Browser tests require a browser driver and were not run.
+- A local WebSocket smoke check (`node ddp.js` in the isolated Docker workspace) subscribed to `catalog.active` on the built image. It received one active II header and four matching records, no test IM data, and retained the same revision through replacement. The final independent review found no blockers. `git diff --check` and `git diff --cached --check` passed. CI includes the small-fixture integration checks. The optional full import check requires `CATALOG_TEST_IM_PATH`.

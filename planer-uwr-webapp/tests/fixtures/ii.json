@@ -1,0 +1,107 @@
+{
+  "snapshot": {
+    "manifest": {
+      "provider": "ii-enrolment",
+      "snapshotId": "ce1691a1f9562ff9946821fb37952d90fc9329cef3bbccdebbec8f670106f090",
+      "observedAt": "2026-12-26T00:00:00Z",
+      "completeness": "unknown",
+      "recordCounts": {
+        "courses": 2,
+        "courseEditions": 2,
+        "academicTerms": 0
+      },
+      "errors": []
+    },
+    "courses": [
+      {
+        "uid": "ii-enrolment:4496",
+        "provider": "ii-enrolment",
+        "externalId": "4496",
+        "name": "AI i społeczeństwo",
+        "sourceUrl": "/courses/ai-i-spoeczenstwo-202627-zimowy"
+      },
+      {
+        "uid": "ii-enrolment:2500",
+        "provider": "ii-enrolment",
+        "externalId": "2500",
+        "name": "Advanced Data Mining",
+        "sourceUrl": "/offer/2500-advanced-data-mining/"
+      }
+    ],
+    "courseEditions": [
+      {
+        "uid": "ii-enrolment:courses:4496:2026%2F27%20zimowy",
+        "provider": "ii-enrolment",
+        "externalId": "courses:4496:2026%2F27%20zimowy",
+        "courseUid": "ii-enrolment:4496",
+        "academicTermUid": null,
+        "termLabel": "2026/27 zimowy",
+        "ects": {
+          "status": "reported",
+          "value": 1
+        }
+      },
+      {
+        "uid": "ii-enrolment:offer:2500:l",
+        "provider": "ii-enrolment",
+        "externalId": "offer:2500:l",
+        "courseUid": "ii-enrolment:2500",
+        "academicTermUid": null,
+        "termLabel": "l",
+        "ects": {
+          "status": "reported",
+          "value": 6
+        }
+      }
+    ],
+    "academicTerms": []
+  },
+  "localClassifications": [
+    {
+      "editionUid": "ii-enrolment:courses:4496:2026%2F27%20zimowy",
+      "source": "courses",
+      "courseType": 14,
+      "recommendedForFirstYear": false,
+      "effects": [],
+      "tags": [
+        22
+      ]
+    },
+    {
+      "editionUid": "ii-enrolment:offer:2500:l",
+      "source": "offer",
+      "courseType": 39,
+      "recommendedForFirstYear": false,
+      "effects": [],
+      "tags": [
+        8,
+        21,
+        7
+      ]
+    }
+  ],
+  "legacyMetadata": [
+    {
+      "editionUid": "ii-enrolment:courses:4496:2026%2F27%20zimowy",
+      "source": "courses",
+      "sourceUrl": "/courses/ai-i-spoeczenstwo-202627-zimowy",
+      "owner": 73,
+      "hours": [
+        "15 (sem.)"
+      ],
+      "exam": false,
+      "description": null
+    },
+    {
+      "editionUid": "ii-enrolment:offer:2500:l",
+      "source": "offer",
+      "sourceUrl": "/offer/2500-advanced-data-mining/",
+      "owner": 50,
+      "hours": null,
+      "exam": true,
+      "description": null,
+      "status": "IN_VOTE",
+      "isOwnerActive": true
+    }
+  ]
+}

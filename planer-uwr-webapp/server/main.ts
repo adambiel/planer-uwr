@@ -1,15 +1,11 @@
+import '../imports/api/catalog';
 import { Meteor } from 'meteor/meteor';
 
-import { Courses } from '/imports/api/courses';
 import { Rulesets } from '/imports/api/rulesets';
 
-import { importCourses } from './import';
 import { bachelorRules, engineeringRules } from './rules';
 
-Meteor.startup(async () => {
-  if (Courses.find().count() === 0) {
-    await importCourses();
-  }
+Meteor.startup(() => {
   if (Rulesets.find().count() === 0) {
     Rulesets.insert({
       name: 'Licencjackie od 2019/2020',

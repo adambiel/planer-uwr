@@ -2,6 +2,9 @@
   "name": "planer-uwr-webapp",
   "private": true,
   "scripts": {
+    "catalog:build": "tsc -p server/imports/tsconfig.json",
+    "catalog:import": "npm run catalog:build && node .meteor/local/catalog/server/imports/cli.js",
+    "catalog:test": "npm run catalog:build && node .meteor/local/catalog/tests/catalog.js",
     "start": "meteor run",
     "test": "meteor test --once --driver-package meteortesting:mocha",
     "test-app": "TEST_WATCH=1 meteor test --full-app --driver-package meteortesting:mocha",
@@ -14,6 +17,7 @@
     "bcrypt": "^5.0.0",
     "history": "^5.0.0",
     "meteor-node-stubs": "^1.0.1",
+    "mongodb": "4.17.2",
     "react": "^17.0.0",
     "react-beautiful-dnd": "^13.0.0",
     "react-dom": "^17.0.0",

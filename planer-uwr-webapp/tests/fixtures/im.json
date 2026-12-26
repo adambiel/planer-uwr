@@ -1,0 +1,84 @@
+{
+  "snapshot": {
+    "manifest": {
+      "provider": "uwr-usos",
+      "snapshotId": "40f5d379e07b26b393c044e554e6521724823ebde807f32d5857726975ba7b1f",
+      "observedAt": "2026-12-26T00:00:00Z",
+      "completeness": "unknown",
+      "recordCounts": {
+        "courses": 1,
+        "courseEditions": 1,
+        "academicTerms": 0
+      },
+      "errors": []
+    },
+    "courses": [
+      {
+        "uid": "uwr-usos:28-MT-S-oAnMat1",
+        "provider": "uwr-usos",
+        "externalId": "28-MT-S-oAnMat1",
+        "name": "Analiza matematyczna 1",
+        "sourceUrl": "https://usosweb.uwr.edu.pl/kontroler.php?_action=katalog2%2Fprzedmioty%2FpokazPrzedmiot&prz_kod=28-MT-S-oAnMat1"
+      }
+    ],
+    "courseEditions": [
+      {
+        "uid": "uwr-usos:28-MT-S-oAnMat1:Semestr%20zimowy%202026%2F27",
+        "provider": "uwr-usos",
+        "externalId": "28-MT-S-oAnMat1:Semestr%20zimowy%202026%2F27",
+        "courseUid": "uwr-usos:28-MT-S-oAnMat1",
+        "academicTermUid": null,
+        "termLabel": "Semestr zimowy 2026/27",
+        "ects": {
+          "status": "unknown",
+          "value": null
+        }
+      }
+    ],
+    "academicTerms": []
+  },
+  "sourceMetadata": [
+    {
+      "courseUid": "uwr-usos:28-MT-S-oAnMat1",
+      "unitCode": "2812",
+      "unitName": "Instytut Matematyczny",
+      "description": "Celem przedmiotu jest poznanie podstawowych metod analizy matematycznej.",
+      "detailsFetched": true,
+      "ectsRaw": "0 LUB 5.00 LUB 11.00 (w zależności od programu)",
+      "termMetadata": [
+        {
+          "termLabel": "Semestr zimowy 2026/27",
+          "periodRaw": "2026-10-01 - 2027-02-05",
+          "hoursRaw": "Ćwiczenia, 60 godzin Wykład, 60 godzin",
+          "assessmentRaw": "Przedmiot - Egzamin Ćwiczenia - Zaliczenie na ocenę Wykład - Egzamin"
+        }
+      ]
+    }
+  ],
+  "ingestion": {
+    "unitCode": "2812",
+    "unitName": "Instytut Matematyczny",
+    "declaredListingCount": 1,
+    "uniqueListingCount": 1,
+    "listingCountMatchesDeclared": true,
+    "listingCompleteness": "unknown",
+    "detailCompleteness": "complete",
+    "detailsFetched": 1,
+    "listingRequests": [
+      {
+        "url": "https://usosweb.uwr.edu.pl/kontroler.php?_action=katalog2%2Fprzedmioty%2FszukajPrzedmiotu&jed_org_kod=2812&method=faculty_organized&tab0350_offset=0&tab0350_limit=500&tab0350_order=2a1a&cp_showDescriptions=1&cp_showGroupsColumn=1&cp_cdydsDisplayLevel=2&f_tylkoWRejestracji=0&f_obcojezyczne=0&kierujNaPlanyGrupy=0",
+        "httpStatus": 200,
+        "error": null
+      }
+    ],
+    "detailRequests": [
+      {
+        "url": "https://usosweb.uwr.edu.pl/kontroler.php?_action=katalog2%2Fprzedmioty%2FpokazPrzedmiot&prz_kod=28-MT-S-oAnMat1",
+        "httpStatus": 200,
+        "error": null
+      }
+    ],
+    "listTerminalPageReached": true,
+    "errors": []
+  }
+}
