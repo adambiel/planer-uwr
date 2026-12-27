@@ -1,8 +1,13 @@
 [
   {"courseUid": "ii-enrolment:38", "categories": ["O", "kierunkowe"], "sourceReference": "uchwala:s. 14 §2, s. 15 tab. 1", "notes": "Analiza matematyczna"},
   {"courseUid": "ii-enrolment:254", "categories": ["O", "kierunkowe"], "sourceReference": "uchwala:s. 14 §2, s. 15 tab. 1", "notes": "Logika dla informatyków"},
+  {"courseUid": "ii-enrolment:3900", "categories": ["O", "kierunkowe"], "sourceReference": "uchwala:s. 14 §2, s. 15 tab. 1, System Zapisów II, courses 3900 / offer 254", "notes": "Logika dla informatyków"},
+  {"courseUid": "ii-enrolment:4141", "categories": ["O", "kierunkowe"], "sourceReference": "uchwala:s. 14 §2, s. 15 tab. 1, System Zapisów II, courses 4141 / offer 254", "notes": "Logika dla informatyków"},
+  {"courseUid": "ii-enrolment:4522", "categories": ["O", "kierunkowe"], "sourceReference": "uchwala:s. 14 §2, s. 15 tab. 1, System Zapisów II, courses 4522 / offer 254", "notes": "Logika dla informatyków"},
   {"courseUid": "ii-enrolment:11", "categories": ["O", "kierunkowe"], "sourceReference": "uchwala:s. 14 §2, s. 15 tab. 1", "notes": "Algebra"},
   {"courseUid": "ii-enrolment:281", "categories": ["O", "kierunkowe"], "sourceReference": "uchwala:s. 14 §2, s. 15 tab. 1", "notes": "Metody programowania"},
+  {"courseUid": "ii-enrolment:3784", "categories": ["O", "kierunkowe"], "sourceReference": "uchwala:s. 14 §2, s. 15 tab. 1, System Zapisów II, courses 3784 / offer 281", "notes": "Metody programowania"},
+  {"courseUid": "ii-enrolment:4394", "categories": ["O", "kierunkowe"], "sourceReference": "uchwala:s. 14 §2, s. 15 tab. 1, System Zapisów II, courses 4394 / offer 281", "notes": "Metody programowania"},
   {"courseUid": "ii-enrolment:46", "categories": ["O", "kierunkowe"], "sourceReference": "uchwala:s. 14 §2, s. 15 tab. 1", "notes": "Analiza numeryczna"},
   {"courseUid": "ii-enrolment:47", "categories": ["O", "kierunkowe"], "sourceReference": "uchwala:s. 14 §2, s. 15 tab. 1", "notes": "Analiza numeryczna (M)"},
   {"courseUid": "ii-enrolment:265", "categories": ["O", "kierunkowe"], "sourceReference": "uchwala:s. 14 §2, s. 15 tab. 1", "notes": "Matematyka dyskretna (L)"},

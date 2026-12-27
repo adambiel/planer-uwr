@@ -37,4 +37,8 @@ Program w tabeli 1 wymienia Analizę numeryczną bez wariantu. [Oferta dydaktycz
 
 Suma planu w ostatnim semestrze jest informacyjna. Wymagany moduł dyplomowy sprawdza ręcznie 200 ECTS przed dodaniem 10 ECTS za dyplom. Pula 182 ECTS wymaga ręcznego zaliczenia także kursów WMI spoza mapowania.
 
+### Identyfikatory semestralne II
+
+W odczycie z 27.12.2026 zestawiono wpisy [oferty II](https://zapisy.ii.uni.wroc.pl/offer/) z [listami semestralnymi](https://zapisy.ii.uni.wroc.pl/courses/). W każdej grupie zgadzały się nazwa, opis, godziny, ECTS, egzamin, opiekun, typ, efekty i tagi. Reguła `logika` rozpoznaje Logikę dla informatyków (oferta 254, semestry 3900, 4141, 4522) i Logikę zaawansowaną (oferta 257, semestry 3906, 4134, 4475). Tylko druga grupa spełnia warunek wstępny Algebry I spośród tych dwóch kursów. Reguła `metody` rozpoznaje Metody programowania (oferta 281, semestry 3784, 4394).
+
 [Reguły](rules-v1.json) · [Klasyfikacja](classification.json)

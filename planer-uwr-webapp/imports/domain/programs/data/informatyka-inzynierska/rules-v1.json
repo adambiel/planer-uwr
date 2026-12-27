@@ -49,7 +49,12 @@
       ],
       "kind": "required-course",
       "courseUid": "ii-enrolment:254",
-      "maxSemester": 1
+      "maxSemester": 1,
+      "equivalents": [
+        "ii-enrolment:3900",
+        "ii-enrolment:4141",
+        "ii-enrolment:4522"
+      ]
     },
     {
       "id": "algebra",
@@ -75,7 +80,11 @@
       ],
       "kind": "required-course",
       "courseUid": "ii-enrolment:281",
-      "maxSemester": 2
+      "maxSemester": 2,
+      "equivalents": [
+        "ii-enrolment:3784",
+        "ii-enrolment:4394"
+      ]
     },
     {
       "id": "numeryczna",

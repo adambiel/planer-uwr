@@ -23,6 +23,34 @@ function scenario(programId: string, entries: [string, number, number?][]) {
 }
 
 describe('UWr program drafts for 2025', () => {
+  it('recognizes semester editions of Logic and Programming Methods in both programs', () => {
+    for (const { program } of programDrafts) {
+      for (const [logic, methods] of [[3900, 3784], [4141, 4394], [4522, 4394], [254, 281]]) {
+        const check = scenario(program.id, [[ii(logic), 1], [ii(methods), 2]]);
+        assert.strictEqual(check('logika').status, 'fulfilled', program.id + ' ' + logic);
+        assert.strictEqual(check('metody').status, 'fulfilled', program.id + ' ' + methods);
+        assert.strictEqual(check('logika').deadline?.courseUid, ii(logic));
+        assert.strictEqual(check('metody').deadline?.courseUid, ii(methods));
+      }
+      const late = scenario(program.id, [[ii(4522), 2], [ii(4394), 3]]);
+      assert.strictEqual(late('logika').status, 'not-fulfilled');
+      assert.strictEqual(late('metody').status, 'not-fulfilled');
+      assert.strictEqual(late('logika').deadline?.firstSemester, 2);
+      assert.strictEqual(late('metody').deadline?.firstSemester, 3);
+    }
+  });
+
+  it('distinguishes advanced Logic from standard Logic for the ISIM Algebra prerequisite', () => {
+    for (const code of [3906, 4134, 4475]) {
+      const check = scenario('isim', [[ii(code), 1], [im('oAl1-ISIM'), 2]]);
+      assert.strictEqual(check('logika').status, 'fulfilled');
+      assert.strictEqual(check('algebra-wstep').status, 'fulfilled');
+    }
+    const standard = scenario('isim', [[ii(4522), 1], [im('oAl1-ISIM'), 2]]);
+    assert.strictEqual(standard('algebra-wstep').status, 'not-fulfilled');
+    assert.strictEqual(scenario('informatyka-inzynierska', [[ii(4475), 1]])('logika').status, 'not-fulfilled');
+  });
+
   it('isolates confirmations by plan, version and cohort and only accepts manual requirements', () => {
     const { version, classifications } = programDrafts[0];
     const plan = createPlanData(id(1), 'ISIM', 6);

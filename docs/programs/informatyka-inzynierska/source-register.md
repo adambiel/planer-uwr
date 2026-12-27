@@ -21,4 +21,8 @@ W puli kierunkowej liczymy tylko O z tab. 1 oraz I1, Iinż, K1, Kinż i P. Kursy
 
 Suma planu w semestrze 7 jest informacyjna. Wymagany moduł dyplomowy sprawdza ręcznie 200 ECTS przed doliczeniem 10 ECTS za dyplom. Przy zaakceptowaniu innych odpowiedników, np. Logiki zaawansowanej, potrzebne jest potwierdzenie przez II i uzupełnienie mapowania.
 
+### Identyfikatory semestralne II
+
+W odczycie z 27.12.2026 zestawiono wpisy [oferty II](https://zapisy.ii.uni.wroc.pl/offer/) z [listami semestralnymi](https://zapisy.ii.uni.wroc.pl/courses/). W każdej grupie zgadzały się nazwa, opis, godziny, ECTS, egzamin, opiekun, typ, efekty i tagi. Reguła `logika` rozpoznaje Logikę dla informatyków (oferta 254, semestry 3900, 4141, 4522). Reguła `metody` rozpoznaje Metody programowania (oferta 281, semestry 3784, 4394).
+
 [Reguły](rules-v1.json) · [Klasyfikacja](classification.json)

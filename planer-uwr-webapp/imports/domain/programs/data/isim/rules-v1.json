@@ -55,7 +55,13 @@
       "maxSemester": 1,
       "equivalents": [
         "ii-enrolment:257",
-        "uwr-usos:28-MT-S-oWDMR"
+        "uwr-usos:28-MT-S-oWDMR",
+        "ii-enrolment:3900",
+        "ii-enrolment:4141",
+        "ii-enrolment:4522",
+        "ii-enrolment:3906",
+        "ii-enrolment:4134",
+        "ii-enrolment:4475"
       ]
     },
     {
@@ -69,7 +75,11 @@
       ],
       "kind": "required-course",
       "courseUid": "ii-enrolment:281",
-      "maxSemester": 2
+      "maxSemester": 2,
+      "equivalents": [
+        "ii-enrolment:3784",
+        "ii-enrolment:4394"
+      ]
     },
     {
       "id": "numeryczna",
@@ -259,7 +269,10 @@
       "requiredCourseUid": "ii-enrolment:257",
       "targetCourseUid": "uwr-usos:28-MT-S-oAl1-ISIM",
       "equivalents": [
-        "uwr-usos:28-MT-S-oAlLin1R"
+        "uwr-usos:28-MT-S-oAlLin1R",
+        "ii-enrolment:3906",
+        "ii-enrolment:4134",
+        "ii-enrolment:4475"
       ]
     },
     {
