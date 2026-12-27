@@ -21,9 +21,10 @@ recorded here.
 | 008 | `feat/program-requirement-engine` | Accepted and merged locally as `d7818ac`. |
 | 008a | `feat/course-prerequisites` | Accepted and merged locally as `c6619aa`. |
 | 008b | `feat/required-course-deadline` | Accepted and merged locally as `7e858bf`. Plan merged as `2c36c08`. |
-| 009 | `feat/isim-program-v1` | Not started |
-| 011 | `feat/isim-requirements-ui` | Not started |
-| 012 | `test/isim-e2e-and-docs` | Not started |
+| 009 | `feat/isim-program-v1` | Accepted and merged as `6b44119`, pushed with `2e957b5`. Both programs are drafts. |
+| 011 | `feat/isim-requirements-ui` | Accepted and merged locally as `4c9e748`. |
+| 011a | `feat/manual-requirement-confirmations` | Accepted and merged locally as `015417a`. |
+| 012 | `test/isim-e2e-and-docs` | Local verification passed. Awaiting acceptance. |
 | 013 | `chore/runtime-modernization-spike` | Not started |
 
 ## Baseline environment
@@ -351,3 +352,13 @@ The server seeds rules at startup. The catalog is loaded explicitly from the com
 - Independent review identified a change in confirmation order on repeated saves and a panel message that could persist across plans. Both were fixed. Follow-up review found no blockers.
 - `docker build --tag planer-uwr-webapp:pr011a-final .` passed. The runtime install reported 81 dependency vulnerabilities, including 3 critical. `PYTHONPATH=/tmp/pr011-browser PLAYWRIGHT_BROWSERS_PATH=/tmp/pr011-browsers python3 /tmp/pr011a-check.py` passed in Chromium on the final image at 127.0.0.1:3082. The isolated preview uses an empty catalog. The test imported a plan, confirmed the measure course, checked filtering, reload and program switching, moved the course into semester 4, verified the independent prerequisite failure, revoked the confirmation and simulated a stale tab. The UI showed a storage error and retained the previous status.
 - `git diff --check` and `git diff --cached --check` passed.
+
+## PR012 browser acceptance and documentation
+
+- Branch `test/isim-e2e-and-docs` from `015417a`. The [README](../README.md) describes the local preview, Compose, catalog import, JSON exchange and classification review. The CI Docker job runs the same browser scenario as the local script. The GitHub workflow was parsed locally and has yet to run on GitHub.
+- `git worktree add --detach /tmp/planer-pr012-validation 2d357c3` created a clean checkout of the implementation. From there `PYTHONPATH=/tmp/pr011-browser PLAYWRIGHT_BROWSERS_PATH=/tmp/pr011-browsers bash planer-uwr-webapp/tests/e2e/run.sh` exited 0 with Python 3.12.3, Playwright 1.66.1, Chromium and Docker 29.10.0. The script ran `docker build --tag planer-uwr-webapp:e2e .` using cached layers. The checkout stayed clean and the temporary network was removed.
+- The isolated MongoDB 4.4 instance received the existing fixtures through the real CLI with `--test`. IM imported 2 records and II imported 4, both `unknown`, yielding 3 editions. A first run encountered a connection reset during startup. The readiness check now retries. A second run exposed an ambiguous drag handle and button selector, fixed by using the button label.
+- Chromium created an ISIM plan, added a mathematics course and an II course, checked missing credits, selected 11 source ECTS and entered 3.5 manually, confirmed a requirement and reloaded. It exported v2 JSON and imported it in a fresh browser context, checked 14.5 ECTS and the confirmation, revoked it and switched to engineering. The test values are user choices in the scenario.
+- `docker compose --env-file .env.example -p planer-pr012 up --build -d` served the default catalog on port 7777. The README import command using `planer-pr012_default` and the test server on port 7778 showed one IM edition with the test warning. The default instance showed zero editions. The test containers were stopped.
+- `python3 -m unittest discover -s planer-uwr-scraping -p "test_*.py"` passed 28 tests. `docker start -a pr012-suite` ran `meteor test --once --driver-package meteortesting:mocha` with 42 passing server tests and the existing missing ps warning. In the Node 14.17.6 container, `npm run catalog:test` passed validation, isolation, replay and interruption recovery with a disposable database. `node_modules/.bin/tsc --noEmit --skipLibCheck --incremental false --pretty false`, `docker build --check .`, `docker compose --env-file .env.example config -q`, `bash -n planer-uwr-webapp/tests/e2e/run.sh` and `git diff --check main..HEAD` passed.
+- Independent review prompted limiting the importer input files, handling cleanup errors separately and documenting the Compose network. Follow-up review found no blockers. The browser test uses fixtures only. The live catalog completeness and the [ISIM](programs/isim/source-register.md) and [engineering](programs/informatyka-inzynierska/source-register.md) source reviews remain open.
