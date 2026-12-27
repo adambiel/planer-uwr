@@ -252,3 +252,74 @@ describe('Prerequisites in a semester plan', () => {
     }));
   });
 });
+
+describe('Required course with an inclusive semester limit', () => {
+  const deadline = {
+    ...common, id: 'deadline', kind: 'required-course' as const, courseUid: math, maxSemester: 3,
+  };
+
+  function scenario(terms: number[], semesterCount = 5) {
+    const data = fixture();
+    const [course] = data.plan.semesters[0].courses;
+    data.plan = createPlanData(data.plan._id, data.plan.name, semesterCount);
+    data.plan.programVersionId = data.version.id;
+    data.version.rules = [deadline];
+    terms.forEach((term, index) => {
+      data.plan.semesters[term - 1].courses.push({ ...course, entryId: id(index + 4) });
+    });
+    return data;
+  }
+
+  it('uses the earliest occurrence, including the boundary, and distinguishes missing from late', () => {
+    for (const terms of [[1], [3], [4], [], [2, 5], [4, 5]]) {
+      const firstSemester = terms[0] ?? null;
+      const met = firstSemester !== null && firstSemester <= 3;
+      const result = evaluateProgram(scenario(terms));
+      const check = result.results[0];
+      assert.strictEqual(result.status, met ? 'fulfilled' : 'not-fulfilled');
+      assert.deepStrictEqual(check.deadline, { courseUid: math, maxSemester: 3, firstSemester });
+      assert.strictEqual(check.actual, met ? 1 : 0);
+      assert.strictEqual(check.expected, 1);
+      assert.strictEqual(check.sourceReference, sourceReference);
+      assert.deepStrictEqual(check.contributingCourseUids, met ? [math] : []);
+      if (!met) assert.match(check.explanation, firstSemester === null ? /Brakuje/ : /za późno/);
+    }
+    assert.strictEqual(evaluateProgram(scenario([2], 2)).status, 'fulfilled');
+    assert.strictEqual(evaluateProgram(scenario([], 2)).status, 'not-fulfilled');
+  });
+
+  it('rechecks the limit after a move independently of prerequisites and credits', () => {
+    const data = scenario([3]);
+    const target = fixture().plan.semesters[0].courses[1];
+    data.plan.semesters[4].courses.push(target);
+    data.version.rules.push({
+      ...common, id: 'before', kind: 'prerequisite', requiredCourseUid: math, targetCourseUid: ii,
+    }, rules[6]);
+    const before = evaluateProgram(data);
+    const plan = moveCourseImpl(data.plan, 3, 4, 0, 0)!;
+    const after = evaluateProgram({ ...data, plan });
+    assert.strictEqual(before.status, 'fulfilled');
+    assert.strictEqual(after.status, 'not-fulfilled');
+    assert.strictEqual(after.results[1].status, 'fulfilled');
+    assert.deepStrictEqual(after.results[2], before.results[2]);
+    delete data.plan.semesters[2].courses[0].ectsSelection;
+    assert.strictEqual(evaluateProgram(data).results[0].status, 'fulfilled');
+    assert.strictEqual(evaluateProgram(data).results[2].status, 'unknown');
+  });
+
+  it('validates limits only on required courses and preserves unlimited checks', () => {
+    const data = scenario([4]);
+    for (const maxSemester of [0, -1, 1.5, '3', 31, null]) {
+      assert.throws(() => programVersionSchema.parse({ ...data.version, rules: [{ ...deadline, maxSemester }] }));
+    }
+    assert.throws(() => programVersionSchema.parse({ ...data.version, rules: [{ ...rules[1], maxSemester: 3 }] }));
+    for (const maxSemester of [1, 30]) {
+      const version = { ...data.version, rules: [{ ...deadline, maxSemester }] };
+      assert.strictEqual(evaluateProgram({ ...data, version }).status, maxSemester === 1 ? 'not-fulfilled' : 'fulfilled');
+    }
+    data.version.rules = [rules[0]];
+    const check = evaluateProgram(data).results[0];
+    assert.strictEqual(check.status, 'fulfilled');
+    assert.strictEqual(check.deadline, undefined);
+  });
+});

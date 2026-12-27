@@ -20,7 +20,7 @@ recorded here.
 | 010 | `feat/catalog-multisource-ui` | Accepted and merged locally as `8dd36ae`. |
 | 008 | `feat/program-requirement-engine` | Accepted and merged locally as `d7818ac`. |
 | 008a | `feat/course-prerequisites` | Accepted and merged locally as `c6619aa`. |
-| 008b | `feat/required-course-deadline` | Plan accepted and merged locally as `2c36c08`. |
+| 008b | `feat/required-course-deadline` | Ready for review locally. Plan merged as `2c36c08`. |
 | 009 | `feat/isim-program-v1` | Not started |
 | 011 | `feat/isim-requirements-ui` | Not started |
 | 012 | `test/isim-e2e-and-docs` | Not started |
@@ -309,3 +309,13 @@ The server seeds rules at startup. The catalog is loaded explicitly from the com
 - Independent read-only review found no blockers. The tests use synthetic dependencies. Actual program mappings require source verification in PR009.
 - With a temporary MongoDB 4.4 replica set on port 3001, `docker cp -a planer-uwr-webapp/. pr008a-suite:/home/appuser/planer-uwr-webapp/` and `docker start -a pr008a-suite` ran `meteor test --once --driver-package meteortesting:mocha` using the PR006 builder. All 26 server tests passed. The missing `ps` warning was non-fatal.
 - `docker build --tag planer-uwr-webapp:pr008a-test .` and `git diff --check` passed.
+
+## PR008b required course deadline
+
+- Local `main` received PR008a via `git merge --ff-only feat/course-prerequisites` and the approved plan via `git merge --no-edit docs/plan-required-course-deadline`. PR008b uses `feat/required-course-deadline`.
+- Optional `maxSemester` shares the plan's integer range of 1–30. The first occurrence determines whether the course is scheduled on time. The result includes the limit and first semester, or null for a missing course. A late or absent course returns `not-fulfilled`. Rules without a limit still check presence alone.
+- `node_modules/.bin/tsc --skipLibCheck --target es2018 --module commonjs --strict --types node,mocha --esModuleInterop --outDir .meteor/local/program-tests tests/programs.ts` initially reported the missing deadline result field. After implementation, compilation and `npx -p mocha@9.2.2 mocha .meteor/local/program-tests/tests/programs.js` passed 13 tests, including three new deadline tests.
+- Host `npm test --prefix planer-uwr-webapp` was blocked by missing npm. With an isolated MongoDB 4.4 replica set on port 3001, `docker cp -a planer-uwr-webapp/. pr008b-suite:/home/appuser/planer-uwr-webapp/` and `docker start -a pr008b-suite` ran `meteor test --once --driver-package meteortesting:mocha` using the PR006 builder. All 29 server tests passed despite a missing ps warning.
+- `python3 -m unittest discover -s planer-uwr-scraping -p 'test_*.py'` passed 28 tests. `docker compose --env-file .env.example config -q` and `docker build --check .` passed. The container check `node_modules/.bin/tsc --noEmit --skipLibCheck --incremental false --pretty false` reported the same 12 existing errors in RuleEntry.tsx.
+- Independent read-only review found no blockers. Tests use synthetic rules. PR009 covers program-specific deadlines and PR011 covers their display.
+- `docker build --tag planer-uwr-webapp:pr008b-test .` and `git diff --check` passed. The build reported 81 dependency vulnerabilities in the runtime bundle, including 3 critical, as in PR010.

@@ -4,6 +4,8 @@ const uuid = z.string().refine(value =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value), 'Invalid UUID');
 const name = z.string().min(1).max(512).refine(value => value.trim().length > 0);
 export const MAX_ECTS = 100;
+export const MAX_SEMESTERS = 30;
+const semesterNumber = z.number().int().min(1).max(MAX_SEMESTERS);
 const credits = z.number().min(0).max(MAX_ECTS).refine(value => Number.isFinite(value));
 const sourceUid = z.string().refine(value => /^(ii-enrolment|uwr-usos):\S+$/.test(value));
 const ectsSelection = z.union([
@@ -42,7 +44,7 @@ export const courseEntrySchema = z.object({
 }, 'Inconsistent course, edition or ECTS option');
 
 export const semesterSchema = z.object({
-  semesterNumber: z.number().int().min(1).max(30),
+  semesterNumber,
   courses: z.array(courseEntrySchema),
 }).strict();
 
@@ -50,7 +52,7 @@ export const planSchema = z.object({
   _id: uuid,
   name: name.refine(value => value.length >= 4 && value.length <= 64),
   programVersionId: z.string().min(1).nullable(),
-  semesters: z.array(semesterSchema).min(1).max(30),
+  semesters: z.array(semesterSchema).min(1).max(MAX_SEMESTERS),
 }).strict().refine(plan => {
   const ids = new Set<string>();
   for (const [index, semester] of plan.semesters.entries()) {
@@ -68,7 +70,7 @@ export type Semester = z.infer<typeof semesterSchema>;
 export type CourseEntry = z.infer<typeof courseEntrySchema>;
 
 export function createPlanData(id: string, title: string, semesterCount: number): Plan {
-  const count = z.number().int().min(1).max(30).parse(semesterCount);
+  const count = semesterNumber.parse(semesterCount);
   return planSchema.parse({
     _id: id,
     name: title.trim(),

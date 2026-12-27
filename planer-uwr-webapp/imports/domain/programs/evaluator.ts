@@ -82,6 +82,22 @@ function evaluateRule(rule: Requirement, context: Context): RequirementResult {
     return result(decision ? 'fulfilled' : 'not-fulfilled', decision ? 'Potwierdzono ręcznie.' : 'Odrzucono ręcznie.');
   }
 
+  if (rule.kind === 'required-course' && rule.maxSemester !== undefined) {
+    const { courseUid, maxSemester } = rule;
+    const firstSemester = context.courses.get(courseUid)?.[0].semesterNumber ?? null;
+    const deadline = { courseUid, maxSemester, firstSemester };
+    const limit = 'Wymagany termin: najpóźniej w semestrze ' + maxSemester + '.';
+    if (firstSemester === null) {
+      return { ...result('not-fulfilled', 'Brakuje przedmiotu w planie. ' + limit, 0, 1), deadline };
+    }
+    const scheduled = 'Pierwsze wystąpienie w semestrze ' + firstSemester + '. ';
+    if (firstSemester > maxSemester) {
+      return { ...result('not-fulfilled', 'Przedmiot zaplanowano za późno. ' + scheduled + limit, 0, 1), deadline };
+    }
+    contributingCourseUids.push(courseUid);
+    return { ...result('fulfilled', scheduled + limit, 1, 1), deadline };
+  }
+
   if (rule.kind === 'required-course' || rule.kind === 'one-of') {
     const candidates = rule.kind === 'required-course' ? [rule.courseUid] : rule.courseUids;
     contributingCourseUids.push(...candidates.filter(uid => context.courses.has(uid)));

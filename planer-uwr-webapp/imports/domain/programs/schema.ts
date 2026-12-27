@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { semesterSchema } from '../plans/schema';
 
 const text = z.string().min(1).refine(value => value.trim().length > 0);
 const uid = z.string().refine(value => /^(ii-enrolment|uwr-usos|manual):\S+$/.test(value));
@@ -28,7 +29,10 @@ const base = z.object({
 const scope = { category: text.optional(), courseUids: courseUids.optional() };
 
 export const requirementSchema = z.union([
-  base.extend({ kind: z.literal('required-course'), courseUid: uid }),
+  base.extend({
+    kind: z.literal('required-course'), courseUid: uid,
+    maxSemester: semesterSchema.shape.semesterNumber.optional(),
+  }),
   base.extend({ kind: z.literal('prerequisite'), requiredCourseUid: uid, targetCourseUid: uid }),
   base.extend({ kind: z.literal('one-of'), courseUids }),
   base.extend({ kind: z.literal('course-count-min'), ...scope, minimum: count }),
@@ -104,6 +108,11 @@ export type RequirementStatus = 'fulfilled' | 'not-fulfilled' | 'unknown' | 'man
 export interface RequirementResult {
   requirementId: string;
   status: RequirementStatus;
+  deadline?: {
+    courseUid: string;
+    maxSemester: number;
+    firstSemester: number | null;
+  };
   prerequisite?: {
     requiredCourseUid: string;
     targetCourseUid: string;
