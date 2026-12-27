@@ -393,7 +393,7 @@ Obecny `Ruleset` jest selektorem pól informatycznych (`courseType`, `effects`).
 
 Minimalny zestaw, który ma obsłużyć MVP:
 
-- `required-course`: wymagany konkretny kurs;
+- `required-course`: wymagany konkretny kurs, opcjonalnie najpóźniej w semestrze `maxSemester` (włącznie);
 - `prerequisite`: przed każdym wystąpieniem B w planie musi pojawić się A we wcześniejszym semestrze.
 - `one-of`: co najmniej jeden z kursów w grupie odpowiedników;
 - `course-count-min`: minimalna liczba przedmiotów z kategorii/zestawu;
@@ -535,7 +535,7 @@ Każdy branch: mały scope, jeden PR, testy, review, squash merge. Branch startu
 
 ### 9.2. Kolejność PR-ów
 
-Po PR005 realizuj kolejno **006 → 007 → 010 → 008 → 008a → 009 → 011 → 012**. Numery identyfikują zakresy. Weryfikację dokumentów dla rocznika 2025 rozpocznij równolegle z PR006 w trybie odczytu.
+Po PR005 realizuj kolejno **006 → 007 → 010 → 008 → 008a → 008b → 009 → 011 → 012**. Numery identyfikują zakresy. Weryfikację dokumentów dla rocznika 2025 rozpocznij równolegle z PR006 w trybie odczytu.
 
 | PR | Branch | Cel | Główne obszary | Zależności |
 |---:|---|---|---|---|
@@ -551,7 +551,8 @@ Po PR005 realizuj kolejno **006 → 007 → 010 → 008 → 008a → 009 → 011
 | 010 | `feat/catalog-multisource-ui` | Multi-source search, dynamiczne semestry, brak arbitralnego limitu 20, oznaczenia pochodzenia i wybór ECTS na wpisie planu | `imports/ui/pages/PlanPage/Listing/`, `CourseWrapper`, CSS | PR 007 |
 | 008 | `feat/program-requirement-engine` | Czysty evaluator deklaratywnych reguł dla ISIM i Informatyki; liczyć tylko jawnie wybrane ECTS wpisów planu | `imports/domain/programs/`, testy domenowe | PR 010 |
 | 008a | `feat/course-prerequisites` | Sprawdzić kolejność kursów w planie | `imports/domain/programs/`, `tests/programs.ts` | PR 008 |
-| 009 | `feat/isim-program-v1` | Wprowadzić reguły ISIM i Informatyki z pełnym rejestrem źródeł i testami; status `draft` do akceptacji | `docs/programs/`, `imports/domain/programs/` | PR 008a + ręczna weryfikacja dokumentów |
+| 008b | `feat/required-course-deadline` | Sprawdzić najpóźniejszy dopuszczalny semestr wymaganego kursu | `imports/domain/programs/`, `tests/programs.ts` | PR 008a |
+| 009 | `feat/isim-program-v1` | Wprowadzić reguły ISIM i Informatyki z pełnym rejestrem źródeł i testami; status `draft` do akceptacji | `docs/programs/`, `imports/domain/programs/` | PR 008b + ręczna weryfikacja dokumentów |
 | 011 | `feat/isim-requirements-ui` | Widok wymagań, status fulfilled/not-fulfilled/unknown/manual-review/not-applicable, wyjaśnienia | `RulesetSummary`, nowy panel UI | PR 009 |
 | 012 | `test/isim-e2e-and-docs` | E2E, scenariusz demo, instrukcja instalacji/importu, raport końcowy | `tests/`, docs, CI | PR 006–011 |
 | 013 | `chore/runtime-modernization-spike` | Osobna analiza aktualizacji Meteor/Node/Mongo i plan migracji bez zmiany MVP | Dockerfile, compose, ADR | Po PR 012; osobna decyzja |
@@ -573,6 +574,7 @@ flowchart TD
   P10[010 multisource UI]
   P8[008 rules engine]
   P8a[008a course prerequisites]
+  P8b[008b required course deadline]
   P9[009 ISIM rules v1]
   P11[011 ISIM requirements UI]
   P12[012 E2E + docs]
@@ -585,7 +587,7 @@ flowchart TD
   P6 --> P7
   P7 --> P10
   P10 --> P8
-  P8 --> P8a --> P9
+  P8 --> P8a --> P8b --> P9
   P9 --> P11
   P6 --> P12
   P7 --> P12
@@ -710,9 +712,26 @@ Decyzja po PR008. Na prośbę użytkownika dodaj sprawdzanie kolejności przed k
 | A w 2, B w 1 i 3 | `not-fulfilled` z informacją o B w 1 |
 | A w 1 i 3, B w 2 | `fulfilled` |
 
+#### PR 008b — `feat/required-course-deadline`
+
+Na prośbę użytkownika rozszerz `required-course` po zaakceptowaniu i scaleniu PR008a. Reguła ocenia położenie przedmiotu w planie. Faktyczne zaliczenie wymaga osobnego potwierdzenia.
+
+- W `imports/domain/programs/schema.ts` dodaj opcjonalne `maxSemester` tylko do `required-course`. Dopuszczaj liczby całkowite od 1 do 30 zgodnie z planem v2. W PR009 sprawdź także zgodność z czasem trwania programu. Bez limitu zachowaj dotychczasowe sprawdzanie obecności.
+- W `evaluator.ts` użyj numerów semestrów z PR008a. Wystarczy jedno wystąpienie A w semestrze od 1 do X włącznie. Przy braku A lub pierwszym wystąpieniu po X zwróć `not-fulfilled`. Krótszy plan nadal podlega tej samej ocenie. ECTS, kolejność wpisów w semestrze i daty oferty nie wpływają na wynik.
+- Dla reguły z limitem dodaj do wyniku `deadline: { courseUid, maxSemester, firstSemester: number | null }`. Wyjaśnij, czy A brakuje, czy zaplanowano go za późno. Zachowaj źródło, rocznik i dotychczasowe znaczenie `actual` oraz `expected` jako liczby spełnionych warunków obecności i wymaganego minimum.
+- W `tests/programs.ts` sprawdź granice, powtórki, przeniesienie wpisu przez granicę X, działanie bez ECTS oraz niezależność od `prerequisite`. Odrzuć 0, liczby ujemne, ułamki, tekst i wartości powyżej 30. Sprawdź dotychczasowe reguły bez limitu.
+
+| Plan testowy | Wynik przy X = 3 |
+|---|---|
+| A w 1 lub 3 | `fulfilled` |
+| A dopiero w 4 | `not-fulfilled`, pierwszy semestr 4 |
+| Brak A | `not-fulfilled`, pierwszy semestr `null` |
+| A w 2 i 5 | `fulfilled`, pierwszy semestr 2 |
+
 #### PR 009 — `feat/isim-program-v1`
 
 - Odczytaj oficjalny program i komentarz do programu, znajdź wersję dla kohorty 2025 (albo zapisz nierozstrzygnięte).
+- Wprowadź `maxSemester` tylko dla terminów potwierdzonych w dokumencie właściwym dla rocznika. Podaj stronę albo tabelę i sprawdź limit względem długości programu.
 - Dodaj zależności A przed B tylko na podstawie dokumentu właściwego dla rocznika. Osobno zaznacz przypadki dopuszczające równoległą realizację lub wymagające potwierdzenia zaliczenia.
 - Przepisz wszystkie wymagania i wyjątki do `rules-v1.json`; każda reguła ma źródło: link, strona, tabela/sekcja.
 - Przygotuj także reguły Informatyki w nowym formacie, z osobnym rejestrem źródeł.
@@ -723,6 +742,7 @@ Decyzja po PR008. Na prośbę użytkownika dodaj sprawdzanie kolejności przed k
 
 #### PR 011 — `feat/isim-requirements-ui`
 
+- Przy regule z terminem pokaż „Najpóźniej w semestrze X” i pierwszy zaplanowany semestr lub informację o braku kursu. Odśwież wynik po przeniesieniu wpisu.
 - Podsumowanie pokazuje wszystkie stany z evaluator. Przy zależności pokaż oba kursy, semestry i komunikat po przeniesieniu wpisu. Dla `not-applicable` wyświetl „Nie dotyczy”.
 - Każde wymaganie wyjaśnia obliczenie i wymienia kursy zaliczane do progu.
 - Pozwól przypisać wersję programu do planu. Wersja programu i rocznik widoczne; status draft wyraźnie oznaczony.

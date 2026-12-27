@@ -26,7 +26,7 @@
 ## Agent coordination
 - Read-only research may run concurrently.
 - Do not run multiple write agents in the same checkout. Use separate Git worktrees/branches for parallel implementation.
-- Follow the order in ROADMAP §9: 006 → 007 → 010 → 008 → 008a → 009 → 011 → 012. Keep one PR per branch. Research the 2025 cohort documents in parallel with PR006.
+- Follow the order in ROADMAP §9: 006 → 007 → 010 → 008 → 008a → 008b → 009 → 011 → 012. Keep one PR per branch. Research the 2025 cohort documents in parallel with PR006.
 - Main Codex is the orchestrator and integrator. Require a second review before merge.
 - Do not push, merge to `main`, deploy, modify production data, or access secrets without explicit user authorization.
 
