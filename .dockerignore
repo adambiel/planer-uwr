@@ -1,3 +1,4 @@
 planer-uwr-webapp/node_modules/
 planer-uwr-webapp/.meteor/local/
 planer-uwr-webapp/*.settings.json
+planer-uwr-webapp/tests/e2e/
