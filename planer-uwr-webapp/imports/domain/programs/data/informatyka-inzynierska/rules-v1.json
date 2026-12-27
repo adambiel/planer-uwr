@@ -1,0 +1,568 @@
+{
+  "id": "informatyka-inzynierska-2025-v1",
+  "programId": "informatyka-inzynierska",
+  "validFrom": "2025-10-01",
+  "cohortStartYears": [
+    2025
+  ],
+  "status": "draft",
+  "sourceDocuments": [
+    {
+      "id": "uchwala",
+      "title": "Uchwała Senatu UWr nr 163/2023, załącznik 1",
+      "url": "https://ii.uni.wroc.pl/media/uploads/2025/02/13/uchwaa-nr-163_2023-senatu-uwr-z-2023-06-21-w-sprawie-programu-studiow-dla-kierunku-informatyka-i-i-ii-stopnia.pdf",
+      "date": "2023-06-21",
+      "version": "od 2024/25",
+      "verified": false
+    },
+    {
+      "id": "ii",
+      "title": "Instytut Informatyki UWr, studia I stopnia",
+      "url": "https://ii.uni.wroc.pl/dla-studenta/I-stopnia",
+      "date": "2026-12-27",
+      "version": "odczyt strony",
+      "verified": false
+    }
+  ],
+  "rules": [
+    {
+      "id": "analiza",
+      "title": "Analiza matematyczna",
+      "description": "Zaplanuj do końca semestru 1.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 14 §2, s. 15 tab. 1",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "required-course",
+      "courseUid": "ii-enrolment:38",
+      "maxSemester": 1
+    },
+    {
+      "id": "logika",
+      "title": "Logika dla informatyków",
+      "description": "Zaplanuj do końca semestru 1.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 14 §2, s. 15 tab. 1",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "required-course",
+      "courseUid": "ii-enrolment:254",
+      "maxSemester": 1
+    },
+    {
+      "id": "algebra",
+      "title": "Algebra",
+      "description": "Zaplanuj do końca semestru 2.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 14 §2, s. 15 tab. 1",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "required-course",
+      "courseUid": "ii-enrolment:11",
+      "maxSemester": 2
+    },
+    {
+      "id": "metody",
+      "title": "Metody programowania",
+      "description": "Zaplanuj do końca semestru 2.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 14 §2, s. 15 tab. 1",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "required-course",
+      "courseUid": "ii-enrolment:281",
+      "maxSemester": 2
+    },
+    {
+      "id": "numeryczna",
+      "title": "Analiza numeryczna lub Analiza numeryczna (M)",
+      "description": "Zaplanuj do końca semestru 3.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 14 §2, s. 15 tab. 1",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "required-course",
+      "courseUid": "ii-enrolment:46",
+      "maxSemester": 3,
+      "equivalents": [
+        "ii-enrolment:47"
+      ]
+    },
+    {
+      "id": "dyskretna",
+      "title": "Matematyka dyskretna (L) lub Matematyka dyskretna (M)",
+      "description": "Zaplanuj do końca semestru 3.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 14 §2, s. 15 tab. 1",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "required-course",
+      "courseUid": "ii-enrolment:265",
+      "maxSemester": 3,
+      "equivalents": [
+        "ii-enrolment:266"
+      ]
+    },
+    {
+      "id": "algorytmy",
+      "title": "Algorytmy i struktury danych (L) lub Algorytmy i struktury danych (M)",
+      "description": "Zaplanuj do końca semestru 4.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 14 §2, s. 15 tab. 1",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "required-course",
+      "courseUid": "ii-enrolment:26",
+      "maxSemester": 4,
+      "equivalents": [
+        "ii-enrolment:28"
+      ]
+    },
+    {
+      "id": "semestr-1",
+      "title": "Punkty wpisane do końca semestru 1",
+      "description": "W planie potrzeba co najmniej 30 ECTS narastająco. Suma obejmuje wszystkie wpisy. Sprawdź uznanie punktów i odliczenie modułu dyplomowego osobno.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 15 §2 pod tab. 1",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "ects-total-min",
+      "minimum": 30,
+      "throughSemester": 1
+    },
+    {
+      "id": "semestr-2",
+      "title": "Punkty wpisane do końca semestru 2",
+      "description": "W planie potrzeba co najmniej 60 ECTS narastająco. Suma obejmuje wszystkie wpisy. Sprawdź uznanie punktów i odliczenie modułu dyplomowego osobno.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 15 §2 pod tab. 1",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "ects-total-min",
+      "minimum": 60,
+      "throughSemester": 2
+    },
+    {
+      "id": "semestr-3",
+      "title": "Punkty wpisane do końca semestru 3",
+      "description": "W planie potrzeba co najmniej 90 ECTS narastająco. Suma obejmuje wszystkie wpisy. Sprawdź uznanie punktów i odliczenie modułu dyplomowego osobno.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 15 §2 pod tab. 1",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "ects-total-min",
+      "minimum": 90,
+      "throughSemester": 3
+    },
+    {
+      "id": "semestr-4",
+      "title": "Punkty wpisane do końca semestru 4",
+      "description": "W planie potrzeba co najmniej 120 ECTS narastająco. Suma obejmuje wszystkie wpisy. Sprawdź uznanie punktów i odliczenie modułu dyplomowego osobno.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 15 §2 pod tab. 1",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "ects-total-min",
+      "minimum": 120,
+      "throughSemester": 4
+    },
+    {
+      "id": "semestr-5",
+      "title": "Punkty wpisane do końca semestru 5",
+      "description": "W planie potrzeba co najmniej 150 ECTS narastająco. Suma obejmuje wszystkie wpisy. Sprawdź uznanie punktów i odliczenie modułu dyplomowego osobno.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 15 §2 pod tab. 1",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "ects-total-min",
+      "minimum": 150,
+      "throughSemester": 5
+    },
+    {
+      "id": "semestr-6",
+      "title": "Punkty wpisane do końca semestru 6",
+      "description": "W planie potrzeba co najmniej 180 ECTS narastająco. Suma obejmuje wszystkie wpisy. Sprawdź uznanie punktów i odliczenie modułu dyplomowego osobno.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 15 §2 pod tab. 1",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "ects-total-min",
+      "minimum": 180,
+      "throughSemester": 6
+    },
+    {
+      "id": "semestr-7",
+      "title": "Punkty wpisane do końca semestru 7",
+      "description": "W planie potrzeba co najmniej 200 ECTS narastająco. Suma obejmuje wszystkie wpisy. Sprawdź uznanie punktów i odliczenie modułu dyplomowego osobno.",
+      "severity": "advisory",
+      "sourceReference": "uchwala:s. 15 §2 pod tab. 1",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "ects-total-min",
+      "minimum": 200,
+      "throughSemester": 7
+    },
+    {
+      "id": "suma",
+      "title": "Punkty do ukończenia studiów",
+      "description": "W planie potrzeba co najmniej 210 ECTS, w tym 10 za moduł dyplomowy. Wpisz punkty modułu tylko raz.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 15 §3",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "ects-total-min",
+      "minimum": 210
+    },
+    {
+      "id": "ogolne",
+      "title": "Wymogi ogólnouczelniane",
+      "description": "Potwierdź spełnienie wymagań ogólnouczelnianych i prawnych, w tym szkolenia BHP.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 15 §3",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "praca",
+      "title": "Praca dyplomowa",
+      "description": "Potwierdź pozytywną ocenę pracy inżynierskiej.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 15 §3",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "i",
+      "title": "Przedmioty informatyczne I",
+      "description": "Minimum 66 ECTS.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 15 tab. 2",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "ects-min",
+      "category": "I",
+      "minimum": 66
+    },
+    {
+      "id": "i-inz",
+      "title": "W tym przedmioty Iinż",
+      "description": "Minimum 12 ECTS.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 15 tab. 2",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "ects-min",
+      "category": "Iinż",
+      "minimum": 12
+    },
+    {
+      "id": "k-inz",
+      "title": "Kursy inżynierskie Kinż",
+      "description": "Minimum 10 ECTS.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 16 tab. 2",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "ects-min",
+      "category": "Kinż",
+      "minimum": 10
+    },
+    {
+      "id": "kierunkowe",
+      "title": "Przedmioty O, I, K i P",
+      "description": "Minimum 170 ECTS.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 16 tab. 2",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "ects-min",
+      "category": "kierunkowe",
+      "minimum": 170
+    },
+    {
+      "id": "tematy",
+      "title": "Przedmioty ze znacznikami tematycznymi",
+      "description": "Minimum 28 ECTS.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 16 tab. 2 i przypis 1",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "ects-min",
+      "category": "tematy",
+      "minimum": 28
+    },
+    {
+      "id": "tag-RPiS",
+      "title": "Rachunek prawdopodobieństwa i statystyka (RPiS)",
+      "description": "Wybierz co najmniej 1 różnych przedmiotów.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 16 tab. 2 i przypis 1",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "course-count-min",
+      "category": "RPiS",
+      "minimum": 1
+    },
+    {
+      "id": "tag-IO",
+      "title": "Inżynieria oprogramowania (IO)",
+      "description": "Wybierz co najmniej 1 różnych przedmiotów.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 16 tab. 2 i przypis 1",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "course-count-min",
+      "category": "IO",
+      "minimum": 1
+    },
+    {
+      "id": "tag-PiPO",
+      "title": "Projektowanie i programowanie obiektowe (PiPO)",
+      "description": "Wybierz co najmniej 1 różnych przedmiotów.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 16 tab. 2 i przypis 1",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "course-count-min",
+      "category": "PiPO",
+      "minimum": 1
+    },
+    {
+      "id": "tag-ASK",
+      "title": "Architektury systemów komputerowych (ASK)",
+      "description": "Wybierz co najmniej 1 różnych przedmiotów.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 16 tab. 2 i przypis 1",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "course-count-min",
+      "category": "ASK",
+      "minimum": 1
+    },
+    {
+      "id": "tag-SO",
+      "title": "Systemy operacyjne (SO)",
+      "description": "Wybierz co najmniej 1 różnych przedmiotów.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 16 tab. 2 i przypis 1",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "course-count-min",
+      "category": "SO",
+      "minimum": 1
+    },
+    {
+      "id": "tag-SK",
+      "title": "Sieci komputerowe (SK)",
+      "description": "Wybierz co najmniej 1 różnych przedmiotów.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 16 tab. 2 i przypis 1",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "course-count-min",
+      "category": "SK",
+      "minimum": 1
+    },
+    {
+      "id": "tag-BD",
+      "title": "Bazy danych (BD)",
+      "description": "Wybierz co najmniej 1 różnych przedmiotów.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 16 tab. 2 i przypis 1",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "course-count-min",
+      "category": "BD",
+      "minimum": 1
+    },
+    {
+      "id": "ps",
+      "title": "Proseminarium",
+      "description": "Wybierz co najmniej 1 różnych przedmiotów.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 16 tab. 2",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "course-count-min",
+      "category": "PS",
+      "minimum": 1
+    },
+    {
+      "id": "hs",
+      "title": "Przedmioty humanistyczno-społeczne",
+      "description": "Minimum 5 ECTS.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 16 tab. 2",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "ects-min",
+      "category": "HS",
+      "minimum": 5
+    },
+    {
+      "id": "projekt",
+      "title": "Zespołowy projekt programistyczny",
+      "description": "Potwierdź zaliczenie projektu programistycznego w zespole.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 16 tab. 2",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "zespol",
+      "title": "Potwierdzenie pracy zespołowej",
+      "description": "Sprawdź przedmiot z tagiem pracy zespołowej albo projekt co najmniej trzyosobowy dla rozwoju zespołu, promocji, działania na rzecz uczelni lub integracji Instytutu. W drugim przypadku przedstaw dziekanowi potwierdzenie od opiekuna z II z celem, sposobem realizacji i podziałem zadań. Potwierdź zgodność z wymogiem projektu programistycznego.",
+      "severity": "required",
+      "sourceReference": "ii:praca zespołowa, uchwała s. 16 tab. 2",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "praktyka",
+      "title": "Praktyka zawodowa",
+      "description": "Potwierdź co najmniej 4 ECTS, 4 tygodnie i 100 godzin praktyki.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 16 tab. 2",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "praktyka-limit",
+      "title": "Wymiar praktyki",
+      "description": "Program przewiduje 4–6 tygodni i 4–6 ECTS. Do rozliczenia semestrów zalicz najwyżej 6 ECTS.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 14 §2, s. 17 Wskaźniki ECTS",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "owi",
+      "title": "Ochrona własności intelektualnej",
+      "description": "Potwierdź minimum 1 ECTS z przedmiotów oznaczonych OWI.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 16 tab. 2",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "ekonomia",
+      "title": "Ekonomia",
+      "description": "Potwierdź minimum 2 ECTS z przedmiotów oznaczonych E.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 16 tab. 2",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "jezyk",
+      "title": "Język angielski",
+      "description": "Potwierdź poziom B2.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 16 tab. 2",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "lektorat",
+      "title": "Lektoraty",
+      "description": "Sprawdź 12 ECTS za język obcy i 12 ECTS modułów ogólnouczelnianych. Do rozliczenia semestrów zalicz najwyżej 12 ECTS za lektoraty.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 14 §2, s. 17 Wskaźniki ECTS",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "bezposrednie",
+      "title": "Zajęcia z udziałem nauczycieli",
+      "description": "Potwierdź 191 ECTS z bezpośrednim udziałem nauczycieli akademickich.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 17 Wskaźniki ECTS",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "dyplom",
+      "title": "Moduł dyplomowy",
+      "description": "Sprawdź 200 ECTS przed doliczeniem 10 ECTS za przygotowanie i prezentację pracy oraz zdanie egzaminu dyplomowego.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 15 §2–3",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "egzamin",
+      "title": "Egzamin dyplomowy",
+      "description": "Potwierdź zdanie egzaminu dyplomowego.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 15 §3",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "uznanie",
+      "title": "Punkty uznane do zaliczenia semestrów",
+      "description": "Sprawdź narastające progi dla O, I1, Iinż, PS, K1, Kinż, P i dopuszczonych modułów. Uwzględnij najwyżej 6 ECTS HS, 6 za praktykę, 12 za lektoraty i 3 za publikację na zasadach dziekana. Kursy spoza oferty I stopnia, w tym I2, K2 i S, wymagają zgody dziekana. Rozlicz odpowiedniki raz i potwierdź zaliczenia oraz oznaczenia w sylabusach.",
+      "severity": "required",
+      "sourceReference": "uchwala:s. 14 §2, s. 15 §2 pod tab. 1",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    }
+  ]
+}

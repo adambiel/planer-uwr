@@ -30,19 +30,28 @@ const scope = { category: text.optional(), courseUids: courseUids.optional() };
 
 export const requirementSchema = z.union([
   base.extend({
-    kind: z.literal('required-course'), courseUid: uid,
+    kind: z.literal('required-course'), courseUid: uid, equivalents: courseUids.optional(),
     maxSemester: semesterSchema.shape.semesterNumber.optional(),
   }),
-  base.extend({ kind: z.literal('prerequisite'), requiredCourseUid: uid, targetCourseUid: uid }),
+  base.extend({
+    kind: z.literal('prerequisite'), requiredCourseUid: uid, targetCourseUid: uid,
+    equivalents: courseUids.optional(),
+  }),
   base.extend({ kind: z.literal('one-of'), courseUids }),
   base.extend({ kind: z.literal('course-count-min'), ...scope, minimum: count }),
   base.extend({ kind: z.literal('ects-min'), ...scope, minimum: credits }),
   base.extend({ kind: z.literal('exam-ects-min'), ...scope, minimum: credits }),
   base.extend({ kind: z.literal('variant-count-max'), ...scope, variant: text, maximum: count }),
-  base.extend({ kind: z.literal('ects-total-min'), minimum: credits }),
+  base.extend({
+    kind: z.literal('ects-total-min'), minimum: credits,
+    throughSemester: semesterSchema.shape.semesterNumber.optional(),
+  }),
   base.extend({ kind: z.literal('manual-module') }),
 ]).refine(rule => {
-  if (rule.kind === 'prerequisite') return rule.requiredCourseUid !== rule.targetCourseUid;
+  if (rule.kind === 'required-course') return !rule.equivalents?.includes(rule.courseUid);
+  if (rule.kind === 'prerequisite') {
+    return distinct([rule.requiredCourseUid, rule.targetCourseUid, ...(rule.equivalents || [])]);
+  }
   if (rule.kind === 'course-count-min' || rule.kind === 'ects-min' || rule.kind === 'exam-ects-min') {
     return !!rule.category || !!rule.courseUids;
   }
@@ -65,12 +74,14 @@ function hasCycle(rules: Requirement[], cohort: number) {
   const incoming = new Map<string, number>();
   for (const rule of rules) {
     if (rule.kind !== 'prerequisite' || !rule.appliesToCohorts.includes(cohort)) continue;
-    const { requiredCourseUid: from, targetCourseUid: to } = rule;
-    const targets = edges.get(from) || [];
-    targets.push(to);
-    edges.set(from, targets);
-    if (!incoming.has(from)) incoming.set(from, 0);
-    incoming.set(to, (incoming.get(to) || 0) + 1);
+    const to = rule.targetCourseUid;
+    for (const from of [rule.requiredCourseUid, ...(rule.equivalents || [])]) {
+      const targets = edges.get(from) || [];
+      targets.push(to);
+      edges.set(from, targets);
+      if (!incoming.has(from)) incoming.set(from, 0);
+      incoming.set(to, (incoming.get(to) || 0) + 1);
+    }
   }
   const queue = Array.from(incoming.keys()).filter(uid => incoming.get(uid) === 0);
   for (let i = 0; i < queue.length; i++) {

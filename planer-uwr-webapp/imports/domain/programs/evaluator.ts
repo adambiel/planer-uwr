@@ -54,8 +54,9 @@ function evaluateRule(rule: Requirement, context: Context): RequirementResult {
   });
 
   if (rule.kind === 'prerequisite') {
-    const { requiredCourseUid, targetCourseUid } = rule;
+    const { targetCourseUid } = rule;
     const semesters = (uid: string) => (context.courses.get(uid) || []).map(entry => entry.semesterNumber);
+    const requiredCourseUid = earliestCourse(context, rule.requiredCourseUid, rule.equivalents);
     const requiredSemesters = semesters(requiredCourseUid);
     const targetSemesters = semesters(targetCourseUid);
     // Entries are collected in validated semester order. The earliest A is sufficient.
@@ -83,7 +84,8 @@ function evaluateRule(rule: Requirement, context: Context): RequirementResult {
   }
 
   if (rule.kind === 'required-course' && rule.maxSemester !== undefined) {
-    const { courseUid, maxSemester } = rule;
+    const { maxSemester } = rule;
+    const courseUid = earliestCourse(context, rule.courseUid, rule.equivalents);
     const firstSemester = context.courses.get(courseUid)?.[0].semesterNumber ?? null;
     const deadline = { courseUid, maxSemester, firstSemester };
     const limit = 'Wymagany termin: najpóźniej w semestrze ' + maxSemester + '.';
@@ -99,7 +101,8 @@ function evaluateRule(rule: Requirement, context: Context): RequirementResult {
   }
 
   if (rule.kind === 'required-course' || rule.kind === 'one-of') {
-    const candidates = rule.kind === 'required-course' ? [rule.courseUid] : rule.courseUids;
+    const candidates = rule.kind === 'required-course'
+      ? [rule.courseUid, ...(rule.equivalents || [])] : rule.courseUids;
     contributingCourseUids.push(...candidates.filter(uid => context.courses.has(uid)));
     const found = contributingCourseUids.length > 0;
     return result(found ? 'fulfilled' : 'not-fulfilled',
@@ -110,8 +113,12 @@ function evaluateRule(rule: Requirement, context: Context): RequirementResult {
   const credits: number[] = [];
   const isCreditRule = rule.kind === 'ects-min' || rule.kind === 'exam-ects-min' || rule.kind === 'ects-total-min';
   const scope = 'courseUids' in rule && rule.courseUids ? new Set(rule.courseUids) : undefined;
-  for (const [uid, entries] of context.courses) {
+  const throughSemester = rule.kind === 'ects-total-min' ? rule.throughSemester : undefined;
+  for (const [uid, planned] of context.courses) {
     if (scope && !scope.has(uid)) continue;
+    const entries = throughSemester === undefined
+      ? planned : planned.filter(entry => entry.semesterNumber <= throughSemester);
+    if (!entries.length) continue;
     const classification = context.classifications.get(uid);
     if ('category' in rule && rule.category) {
       if (!classification) {
@@ -155,6 +162,17 @@ function evaluateRule(rule: Requirement, context: Context): RequirementResult {
   const summary = (isCreditRule ? 'ECTS' : 'Przedmioty') + ': ' + actual + ' (' + limit + ' ' + expected + ').';
   if (missingData.length) return result('unknown', 'Wynik częściowy. ' + summary + ' Brakujące lub sprzeczne dane.', actual, expected);
   return result(passed ? 'fulfilled' : 'not-fulfilled', summary, actual, expected);
+}
+
+// A tie keeps the primary course. Report the actual course that satisfied the rule.
+function earliestCourse(context: Context, primary: string, equivalents: string[] = []) {
+  let selected = primary;
+  for (const uid of equivalents) {
+    const first = context.courses.get(uid)?.[0].semesterNumber;
+    const current = context.courses.get(selected)?.[0].semesterNumber;
+    if (first !== undefined && (current === undefined || first < current)) selected = uid;
+  }
+  return selected;
 }
 
 export function evaluateProgram(input: EvaluationInput) {

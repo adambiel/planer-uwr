@@ -1,0 +1,739 @@
+{
+  "id": "isim-2025-v1",
+  "programId": "isim",
+  "validFrom": "2025-10-01",
+  "cohortStartYears": [
+    2025
+  ],
+  "status": "draft",
+  "sourceDocuments": [
+    {
+      "id": "program",
+      "title": "Program ISIM I stopnia",
+      "url": "https://wmi.uwr.edu.pl/wp-content/uploads/sites/288/2024/04/program_isim_2022.pdf",
+      "date": "2022-10-01",
+      "version": "od 2022/23",
+      "verified": false
+    },
+    {
+      "id": "komentarz",
+      "title": "ISIM – komentarz do programu studiów",
+      "url": "https://wmi.uwr.edu.pl/wp-content/uploads/sites/288/2026/09/ISIM-komentarz-2026.pdf",
+      "date": "2026-09-30",
+      "version": "aktualizacja 30.09.2026",
+      "verified": false
+    },
+    {
+      "id": "informator",
+      "title": "Informator dla studentów I roku ISIM",
+      "url": "https://wmi.uwr.edu.pl/wp-content/uploads/sites/288/2026/09/ISIM-informator2026-1.pdf",
+      "date": "2026-09-01",
+      "version": "2026, miesiąc publikacji",
+      "verified": false
+    },
+    {
+      "id": "uzytkownik",
+      "title": "Założenie użytkownika dla rocznika 2025",
+      "url": "docs/programs/isim/source-register.md#decyzja-użytkownika",
+      "date": "2026-12-27",
+      "version": "PR009",
+      "verified": false
+    }
+  ],
+  "rules": [
+    {
+      "id": "logika",
+      "title": "Logika dla informatyków lub Logika dla informatyków (zaawansowana) lub Wstęp do matematyki R",
+      "description": "Zaplanuj do końca semestru 1.",
+      "severity": "required",
+      "sourceReference": "program:s. 1 §2a tab. 1, s. 3 §3d i przypis, informator s. 1",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "required-course",
+      "courseUid": "ii-enrolment:254",
+      "maxSemester": 1,
+      "equivalents": [
+        "ii-enrolment:257",
+        "uwr-usos:28-MT-S-oWDMR"
+      ]
+    },
+    {
+      "id": "metody",
+      "title": "Metody programowania",
+      "description": "Zaplanuj do końca semestru 2.",
+      "severity": "required",
+      "sourceReference": "program:s. 1 §2a tab. 1, s. 3 §3d",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "required-course",
+      "courseUid": "ii-enrolment:281",
+      "maxSemester": 2
+    },
+    {
+      "id": "numeryczna",
+      "title": "Analiza numeryczna lub Analiza numeryczna (M)",
+      "description": "Zaplanuj do końca semestru 3.",
+      "severity": "required",
+      "sourceReference": "program:s. 1 §2a tab. 1, s. 3 §3d i oferta II §2, s. 2",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "required-course",
+      "courseUid": "ii-enrolment:46",
+      "maxSemester": 3,
+      "equivalents": [
+        "ii-enrolment:47"
+      ]
+    },
+    {
+      "id": "dyskretna",
+      "title": "Matematyka dyskretna (L) lub Matematyka dyskretna (M)",
+      "description": "Zaplanuj do końca semestru 3.",
+      "severity": "required",
+      "sourceReference": "program:s. 1 §2a tab. 1, s. 3 §3d",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "required-course",
+      "courseUid": "ii-enrolment:265",
+      "maxSemester": 3,
+      "equivalents": [
+        "ii-enrolment:266"
+      ]
+    },
+    {
+      "id": "algorytmy",
+      "title": "Algorytmy i struktury danych (L) lub Algorytmy i struktury danych (M)",
+      "description": "Zaplanuj do końca semestru 4.",
+      "severity": "required",
+      "sourceReference": "program:s. 1 §2a tab. 1, s. 3 §3d",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "required-course",
+      "courseUid": "ii-enrolment:26",
+      "maxSemester": 4,
+      "equivalents": [
+        "ii-enrolment:28"
+      ]
+    },
+    {
+      "id": "jezyki",
+      "title": "Języki formalne i złożoność obliczeniowa",
+      "description": "Zaplanuj do końca semestru 6.",
+      "severity": "required",
+      "sourceReference": "program:s. 1 §2a tab. 1, s. 3 §3d",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "required-course",
+      "courseUid": "ii-enrolment:136",
+      "maxSemester": 6
+    },
+    {
+      "id": "analiza-1",
+      "title": "Analiza matematyczna I",
+      "description": "Zaplanuj do końca semestru 1.",
+      "severity": "required",
+      "sourceReference": "program:s. 1 §2a tab. 2, s. 3 §3d",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "required-course",
+      "courseUid": "uwr-usos:28-MT-S-oAM1-ISIM",
+      "maxSemester": 1
+    },
+    {
+      "id": "analiza-2",
+      "title": "Analiza matematyczna II lub Analiza matematyczna 2",
+      "description": "Zaplanuj do końca semestru 2.",
+      "severity": "required",
+      "sourceReference": "program:s. 1 §2a tab. 2, s. 2 tab. 3, s. 3 §3d",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "required-course",
+      "courseUid": "uwr-usos:28-MT-S-oAM2-ISIM",
+      "maxSemester": 2,
+      "equivalents": [
+        "uwr-usos:28-MT-S-oAnMat2"
+      ]
+    },
+    {
+      "id": "algebra-1",
+      "title": "Algebra I lub Algebra liniowa 2",
+      "description": "Zaplanuj do końca semestru 2.",
+      "severity": "required",
+      "sourceReference": "program:s. 1 §2a tab. 2, s. 2 tab. 3, s. 3 §3d",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "required-course",
+      "courseUid": "uwr-usos:28-MT-S-oAl1-ISIM",
+      "maxSemester": 2,
+      "equivalents": [
+        "uwr-usos:28-MT-S-oAlLin2"
+      ]
+    },
+    {
+      "id": "algebra-2",
+      "title": "Algebra II lub Algebra 1",
+      "description": "Zaplanuj do końca semestru 3.",
+      "severity": "required",
+      "sourceReference": "program:s. 1 §2a tab. 2, s. 2 tab. 3, s. 3 §3d",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "required-course",
+      "courseUid": "uwr-usos:28-MT-S-oAl2-ISIM",
+      "maxSemester": 3,
+      "equivalents": [
+        "uwr-usos:28-MT-S-oAl1"
+      ]
+    },
+    {
+      "id": "rownania",
+      "title": "Równania różniczkowe 1 R lub Równania różniczkowe 1",
+      "description": "Zaplanuj do końca semestru 4.",
+      "severity": "required",
+      "sourceReference": "program:s. 1 §2a tab. 2, s. 2 tab. 3, s. 3 §3d",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "required-course",
+      "courseUid": "uwr-usos:28-MT-S-oRR1-R",
+      "maxSemester": 4,
+      "equivalents": [
+        "uwr-usos:28-MT-S-oRR1"
+      ]
+    },
+    {
+      "id": "prawdopodobienstwo",
+      "title": "Rachunek prawdopodobieństwa 1 R",
+      "description": "Zaplanuj do końca semestru 4.",
+      "severity": "required",
+      "sourceReference": "komentarz:s. 1 pkt 2a, program s. 1 tab. 2 poz. 6, decyzja użytkownika",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "required-course",
+      "courseUid": "uwr-usos:28-MT-S-oRPrawd1R",
+      "maxSemester": 4
+    },
+    {
+      "id": "miara-przed",
+      "title": "Miara i całka przed Rachunek prawdopodobieństwa 1 R",
+      "description": "Zaplanuj wymagany przedmiot w semestrze wcześniejszym niż każde wystąpienie przedmiotu docelowego.",
+      "severity": "required",
+      "sourceReference": "uzytkownik:decyzja użytkownika, komentarz s. 1 pkt 2a",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "prerequisite",
+      "requiredCourseUid": "uwr-usos:28-MT-S-tMiarCalk",
+      "targetCourseUid": "uwr-usos:28-MT-S-oRPrawd1R"
+    },
+    {
+      "id": "miara-zaliczenie",
+      "title": "Zaliczenie Miary i całki",
+      "description": "Potwierdź zaliczenie Miary i całki przed rozpoczęciem Rachunku prawdopodobieństwa 1 R. Ustal z tutorem, czy wyjątkowe ścieżki z komentarza mają zastosowanie.",
+      "severity": "required",
+      "sourceReference": "uzytkownik:decyzja użytkownika",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "algebra-wstep",
+      "title": "Logika dla informatyków (zaawansowana) lub Algebra liniowa 1 R przed Algebra I",
+      "description": "Zaplanuj wymagany przedmiot w semestrze wcześniejszym niż każde wystąpienie przedmiotu docelowego.",
+      "severity": "required",
+      "sourceReference": "komentarz:s. 3 Algebra, informator s. 2",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "prerequisite",
+      "requiredCourseUid": "ii-enrolment:257",
+      "targetCourseUid": "uwr-usos:28-MT-S-oAl1-ISIM",
+      "equivalents": [
+        "uwr-usos:28-MT-S-oAlLin1R"
+      ]
+    },
+    {
+      "id": "algebra-kolejnosc",
+      "title": "Algebra I przed Algebra II",
+      "description": "Zaplanuj wymagany przedmiot w semestrze wcześniejszym niż każde wystąpienie przedmiotu docelowego.",
+      "severity": "required",
+      "sourceReference": "informator:s. 2 Algebra",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "prerequisite",
+      "requiredCourseUid": "uwr-usos:28-MT-S-oAl1-ISIM",
+      "targetCourseUid": "uwr-usos:28-MT-S-oAl2-ISIM"
+    },
+    {
+      "id": "dyskretna-przed-l",
+      "title": "Matematyka dyskretna (L) lub Matematyka dyskretna (M) przed Algorytmy i struktury danych (L)",
+      "description": "Zaplanuj wymagany przedmiot w semestrze wcześniejszym niż każde wystąpienie przedmiotu docelowego.",
+      "severity": "required",
+      "sourceReference": "informator:s. 2 Drugi semestr",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "prerequisite",
+      "requiredCourseUid": "ii-enrolment:265",
+      "targetCourseUid": "ii-enrolment:26",
+      "equivalents": [
+        "ii-enrolment:266"
+      ]
+    },
+    {
+      "id": "dyskretna-przed-m",
+      "title": "Matematyka dyskretna (L) lub Matematyka dyskretna (M) przed Algorytmy i struktury danych (M)",
+      "description": "Zaplanuj wymagany przedmiot w semestrze wcześniejszym niż każde wystąpienie przedmiotu docelowego.",
+      "severity": "required",
+      "sourceReference": "informator:s. 2 Drugi semestr",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "prerequisite",
+      "requiredCourseUid": "ii-enrolment:265",
+      "targetCourseUid": "ii-enrolment:28",
+      "equivalents": [
+        "ii-enrolment:266"
+      ]
+    },
+    {
+      "id": "limit-l",
+      "title": "Podstawowe warianty informatyczne",
+      "description": "Maksimum 1 w wariancie podstawowym.",
+      "severity": "required",
+      "sourceReference": "program:s. 1 §2a tab. 1, s. 3 §3d",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "variant-count-max",
+      "variant": "L",
+      "maximum": 1,
+      "courseUids": [
+        "ii-enrolment:265",
+        "ii-enrolment:266",
+        "ii-enrolment:26",
+        "ii-enrolment:28"
+      ]
+    },
+    {
+      "id": "limit-basic",
+      "title": "Podstawowe warianty matematyczne",
+      "description": "Maksimum 2 w wariancie podstawowym.",
+      "severity": "required",
+      "sourceReference": "program:s. 1 §2a tab. 2, s. 2 tab. 3, s. 3 §3d",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "variant-count-max",
+      "variant": "basic",
+      "maximum": 2,
+      "courseUids": [
+        "uwr-usos:28-MT-S-oAM2-ISIM",
+        "uwr-usos:28-MT-S-oAnMat2",
+        "uwr-usos:28-MT-S-oAl1-ISIM",
+        "uwr-usos:28-MT-S-oAlLin2",
+        "uwr-usos:28-MT-S-oAl2-ISIM",
+        "uwr-usos:28-MT-S-oAl1",
+        "uwr-usos:28-MT-S-oRR1-R",
+        "uwr-usos:28-MT-S-oRR1"
+      ]
+    },
+    {
+      "id": "wybor-ii",
+      "title": "Podstawowe wybory informatyczne",
+      "description": "Wybierz co najmniej 2 różnych przedmiotów.",
+      "severity": "required",
+      "sourceReference": "program:s. 2 §2b tab. 4",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "course-count-min",
+      "minimum": 2,
+      "courseUids": [
+        "ii-enrolment:58",
+        "ii-enrolment:315",
+        "ii-enrolment:346",
+        "ii-enrolment:590",
+        "ii-enrolment:613",
+        "ii-enrolment:622",
+        "ii-enrolment:666"
+      ]
+    },
+    {
+      "id": "wybor-im",
+      "title": "Podstawowe wybory matematyczne",
+      "description": "Wybierz co najmniej 2 różnych przedmiotów.",
+      "severity": "required",
+      "sourceReference": "program:s. 2 §2b tab. 5",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "course-count-min",
+      "minimum": 2,
+      "courseUids": [
+        "uwr-usos:28-MT-S-TAl2R",
+        "uwr-usos:28-MT-S-tAnFunkcj1",
+        "uwr-usos:28-MT-S-oAM3-ISIM",
+        "uwr-usos:28-MT-S-tFunAnal-R",
+        "uwr-usos:28-MT-S-tMiarCalk",
+        "uwr-usos:28-MT-S-tRozmRoz",
+        "uwr-usos:28-MT-S-TRR2R",
+        "uwr-usos:28-MT-S-tRPrawd2R",
+        "uwr-usos:28-MT-S-TStatystyk",
+        "uwr-usos:28-MT-S-tTop"
+      ]
+    },
+    {
+      "id": "wybor",
+      "title": "Podstawowe wybory łącznie",
+      "description": "Wybierz co najmniej 6 różnych przedmiotów.",
+      "severity": "required",
+      "sourceReference": "program:s. 2 §2b tab. 4–5",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "course-count-min",
+      "minimum": 6,
+      "courseUids": [
+        "ii-enrolment:58",
+        "ii-enrolment:315",
+        "ii-enrolment:346",
+        "ii-enrolment:590",
+        "ii-enrolment:613",
+        "ii-enrolment:622",
+        "ii-enrolment:666",
+        "uwr-usos:28-MT-S-TAl2R",
+        "uwr-usos:28-MT-S-tAnFunkcj1",
+        "uwr-usos:28-MT-S-oAM3-ISIM",
+        "uwr-usos:28-MT-S-tFunAnal-R",
+        "uwr-usos:28-MT-S-tMiarCalk",
+        "uwr-usos:28-MT-S-tRozmRoz",
+        "uwr-usos:28-MT-S-TRR2R",
+        "uwr-usos:28-MT-S-tRPrawd2R",
+        "uwr-usos:28-MT-S-TStatystyk",
+        "uwr-usos:28-MT-S-tTop"
+      ]
+    },
+    {
+      "id": "kierunkowe",
+      "title": "Przedmioty obowiązkowe i do wyboru",
+      "description": "Potwierdź co najmniej 182 ECTS łącznie. Uwzględnij obowiązkowe, sześć podstawowych wyborów i pozostałe przedmioty z oferty WMI, także spoza tabel 4–5.",
+      "severity": "required",
+      "sourceReference": "program:s. 2 §2b tab. 4–5",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "dodatkowe-ii",
+      "title": "Dodatkowe przedmioty informatyczne",
+      "description": "Po odliczeniu obowiązkowych i sześciu podstawowych wyborów potwierdź co najmniej 12 ECTS z dwóch przedmiotów egzaminowanych w tej dziedzinie. Uwzględnij dalsze wybory z tabel 4–5 lub inne kursy za co najmniej 6 ECTS każdy oraz zatwierdzone wyjątki.",
+      "severity": "required",
+      "sourceReference": "program:s. 2 §2b, komentarz s. 1–2 pkt 2b",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "dodatkowe-im",
+      "title": "Dodatkowe przedmioty matematyczne",
+      "description": "Po odliczeniu obowiązkowych i sześciu podstawowych wyborów potwierdź co najmniej 12 ECTS z dwóch przedmiotów egzaminowanych w tej dziedzinie. Uwzględnij dalsze wybory z tabel 4–5 lub inne kursy za co najmniej 6 ECTS każdy oraz zatwierdzone wyjątki.",
+      "severity": "required",
+      "sourceReference": "program:s. 2 §2b, komentarz s. 1–2 pkt 2b",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "wyjatki",
+      "title": "Wyjątki w dodatkowej puli",
+      "description": "Przy odstępstwie od kryteriów lub zmianie dziedziny sprawdź zgodę dziekana ds. ISIM i podstawę merytoryczną. Kurs WEPPO za 5 ECTS nie zastępuje WEPPO z tabeli 4.",
+      "severity": "required",
+      "sourceReference": "komentarz:s. 2 pkt 2b",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "seminarium",
+      "title": "Seminarium lub proseminarium",
+      "description": "Potwierdź zaliczenie w II lub IM, w tym przedmiotu z seminarium w nazwie.",
+      "severity": "required",
+      "sourceReference": "program:s. 2 §2b, komentarz s. 2 Seminarium i projekt zespołowy",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "projekt",
+      "title": "Projekt zespołowy",
+      "description": "Potwierdź pracę zespołową w II lub IM, minimum 20 godzin łącznie z pracą własną. Inny sposób wymaga zgody dziekana i spełnienia tych kryteriów.",
+      "severity": "required",
+      "sourceReference": "program:s. 2 §2b, komentarz s. 2 Seminarium i projekt zespołowy",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "tutor",
+      "title": "Plan uzgodniony z tutorem",
+      "description": "Sprawdź akceptację wyboru. Od semestru 3 złóż podpisaną listę w dziekanacie w ciągu trzech tygodni od rozpoczęcia zajęć. W semestrach 1 i 2 tutorzy sprawdzają plany bez składania listy.",
+      "severity": "required",
+      "sourceReference": "program:s. 2 §2b, komentarz s. 1 Tutorzy",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "jezyk",
+      "title": "Język obcy",
+      "description": "Potwierdź angielski B2 (12 ECTS) albo angielski co najmniej A2 oraz inny język obcy B2.",
+      "severity": "required",
+      "sourceReference": "program:s. 3 §2c",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "hs",
+      "title": "Nauki humanistyczne lub społeczne",
+      "description": "Potwierdź 5 ECTS z przedmiotów niekierunkowych.",
+      "severity": "required",
+      "sourceReference": "program:s. 3 §2c",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "wlasnosc",
+      "title": "Własność intelektualna i rynek pracy",
+      "description": "Potwierdź 1 ECTS z zajęć obejmujących obie tematyki.",
+      "severity": "required",
+      "sourceReference": "program:s. 3 §2c",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "semestr-1",
+      "title": "Punkty wpisane do końca semestru 1",
+      "description": "W planie potrzeba co najmniej 27 ECTS narastająco. Suma obejmuje wszystkie wpisy. Sprawdź uznanie punktów i odliczenie modułu dyplomowego osobno.",
+      "severity": "required",
+      "sourceReference": "program:s. 3 §3a–c",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "ects-total-min",
+      "minimum": 27,
+      "throughSemester": 1
+    },
+    {
+      "id": "semestr-2",
+      "title": "Punkty wpisane do końca semestru 2",
+      "description": "W planie potrzeba co najmniej 60 ECTS narastająco. Suma obejmuje wszystkie wpisy. Sprawdź uznanie punktów i odliczenie modułu dyplomowego osobno.",
+      "severity": "required",
+      "sourceReference": "program:s. 3 §3a–c",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "ects-total-min",
+      "minimum": 60,
+      "throughSemester": 2
+    },
+    {
+      "id": "semestr-3",
+      "title": "Punkty wpisane do końca semestru 3",
+      "description": "W planie potrzeba co najmniej 90 ECTS narastająco. Suma obejmuje wszystkie wpisy. Sprawdź uznanie punktów i odliczenie modułu dyplomowego osobno.",
+      "severity": "required",
+      "sourceReference": "program:s. 3 §3a–c",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "ects-total-min",
+      "minimum": 90,
+      "throughSemester": 3
+    },
+    {
+      "id": "semestr-4",
+      "title": "Punkty wpisane do końca semestru 4",
+      "description": "W planie potrzeba co najmniej 120 ECTS narastająco. Suma obejmuje wszystkie wpisy. Sprawdź uznanie punktów i odliczenie modułu dyplomowego osobno.",
+      "severity": "required",
+      "sourceReference": "program:s. 3 §3a–c",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "ects-total-min",
+      "minimum": 120,
+      "throughSemester": 4
+    },
+    {
+      "id": "semestr-5",
+      "title": "Punkty wpisane do końca semestru 5",
+      "description": "W planie potrzeba co najmniej 150 ECTS narastająco. Suma obejmuje wszystkie wpisy. Sprawdź uznanie punktów i odliczenie modułu dyplomowego osobno.",
+      "severity": "required",
+      "sourceReference": "program:s. 3 §3a–c",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "ects-total-min",
+      "minimum": 150,
+      "throughSemester": 5
+    },
+    {
+      "id": "semestr-6",
+      "title": "Punkty wpisane do końca semestru 6",
+      "description": "W planie potrzeba co najmniej 200 ECTS narastająco. Suma obejmuje wszystkie wpisy. Sprawdź uznanie punktów i odliczenie modułu dyplomowego osobno.",
+      "severity": "advisory",
+      "sourceReference": "program:s. 3 §3a–c",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "ects-total-min",
+      "minimum": 200,
+      "throughSemester": 6
+    },
+    {
+      "id": "suma",
+      "title": "Punkty do ukończenia studiów",
+      "description": "W planie potrzeba co najmniej 210 ECTS, w tym 10 za moduł dyplomowy. Wpisz punkty modułu tylko raz.",
+      "severity": "required",
+      "sourceReference": "program:s. 3 §4",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "ects-total-min",
+      "minimum": 210
+    },
+    {
+      "id": "ogolne",
+      "title": "Wymogi ogólnouczelniane",
+      "description": "Potwierdź spełnienie wymagań ogólnouczelnianych i prawnych, w tym szkolenia BHP.",
+      "severity": "required",
+      "sourceReference": "program:s. 3 §4",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "praca",
+      "title": "Praca dyplomowa",
+      "description": "Potwierdź pozytywną ocenę pracy licencjackiej.",
+      "severity": "required",
+      "sourceReference": "program:s. 3 §4",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "dyplom",
+      "title": "Moduł dyplomowy",
+      "description": "Potwierdź 200 ECTS do końca semestru 6 bez modułu dyplomowego. Potwierdź 10 ECTS za pracę przygotowaną pod opieką pracownika Wydziału i egzamin. Przedmioty niekierunkowe obejmują 18 ECTS.",
+      "severity": "required",
+      "sourceReference": "program:s. 1 §2, s. 3 §3c i §5",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "egzamin",
+      "title": "Egzamin dyplomowy",
+      "description": "Potwierdź ocenę co najmniej dostateczną osobno z części matematycznej i informatycznej.",
+      "severity": "required",
+      "sourceReference": "program:s. 3 §5",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "bezposrednie",
+      "title": "Zajęcia z udziałem nauczycieli",
+      "description": "Potwierdź 195 ECTS z bezpośrednim udziałem nauczycieli akademickich.",
+      "severity": "required",
+      "sourceReference": "program:s. 3 Wskaźniki ECTS",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "godziny",
+      "title": "Wymiar studiów",
+      "description": "Sprawdź minimum 2055 godzin.",
+      "severity": "required",
+      "sourceReference": "program:s. 3 Wskaźniki ECTS",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "wf",
+      "title": "Wychowanie fizyczne",
+      "description": "Potwierdź 60 godzin w semestrach 1–6, po 2 godziny tygodniowo przez dwa semestry.",
+      "severity": "required",
+      "sourceReference": "komentarz:s. 2 Wychowanie fizyczne",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "wypisy",
+      "title": "Wypisy dyrektorskie",
+      "description": "W trakcie studiów przysługuje po jednym wypisie w IM i II, także przy kilku kierunkach. Złóż podanie po wyborze przedmiotów do 30.11 lub 30.04.",
+      "severity": "advisory",
+      "sourceReference": "komentarz:s. 2 Wypisy dyrektorskie",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "magisterskie",
+      "title": "Przygotowanie do II stopnia",
+      "description": "Na Informatykę zaleca się wszystkie warianty M, na Matematykę wszystkie warianty zaawansowane.",
+      "severity": "advisory",
+      "sourceReference": "informator:s. 3 Przedmioty obowiązkowe",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    },
+    {
+      "id": "uznanie",
+      "title": "Uznanie punktów i odpowiedników",
+      "description": "Sprawdź zaliczenia, przypisanie kursów do WMI, punkty i terminy. Rozlicz każdy odpowiednik raz. Potwierdź dodatkowe kursy i zamienniki spoza mapowania. Przy kilku kierunkach sprawdź obowiązki każdego z nich i odrębne prace, jeśli oba programy ich wymagają.",
+      "severity": "required",
+      "sourceReference": "program:s. 2 §2b, s. 3 §3–4, komentarz s. 3 Studiowanie ISIM+INF lub ISIM+MAT",
+      "appliesToCohorts": [
+        2025
+      ],
+      "kind": "manual-module"
+    }
+  ]
+}

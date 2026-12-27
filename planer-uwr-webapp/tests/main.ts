@@ -3,6 +3,7 @@ import assert from 'assert';
 import { courseSchema } from '../imports/api/courses';
 import './plans';
 import './programs';
+import './program-data';
 if (Meteor.isServer) require('./catalog-view');
 import { legacyCourseToCatalogRecords } from '../imports/api/catalog-compat';
 import {
