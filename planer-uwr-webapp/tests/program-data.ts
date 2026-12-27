@@ -1,4 +1,5 @@
 import assert from 'assert';
+import { manualDecisionsFor, setManualConfirmation } from '../imports/domain/plans/entries';
 import { createPlanData, manualEntry, sourceEntry } from '../imports/domain/plans/schema';
 import { evaluateProgram, programDrafts, programVersionSchema } from '../imports/domain/programs';
 
@@ -22,6 +23,47 @@ function scenario(programId: string, entries: [string, number, number?][]) {
 }
 
 describe('UWr program drafts for 2025', () => {
+  it('isolates confirmations by plan, version and cohort and only accepts manual requirements', () => {
+    const { version, classifications } = programDrafts[0];
+    const plan = createPlanData(id(1), 'ISIM', 6);
+    plan.programVersionId = version.id;
+    const confirm = (value: typeof plan, enabled: boolean) =>
+      setManualConfirmation(value, version, 2025, 'miara-zaliczenie', enabled);
+    const confirmed = confirm(plan, true)!;
+    assert.deepStrictEqual(confirm(confirmed, true), confirmed);
+    assert.strictEqual(plan.manualConfirmations, undefined);
+    const check = (value: typeof plan) => evaluateProgram({
+      plan: value, version, classifications, cohort: 2025, manualDecisions: manualDecisionsFor(value, version, 2025),
+    }).results;
+    const before = check(plan);
+    const after = check(confirmed);
+    assert.strictEqual(after.find(r => r.requirementId === 'miara-zaliczenie')?.status, 'fulfilled');
+    assert.deepStrictEqual(after.filter(r => r.requirementId !== 'miara-zaliczenie'),
+      before.filter(r => r.requirementId !== 'miara-zaliczenie'));
+    assert.deepStrictEqual(check(confirm(confirmed, false)!), before);
+    assert.deepStrictEqual(check({ ...plan, _id: id(2) }), before);
+    assert.throws(() => evaluateProgram({ plan: { ...plan, _id: id(2) }, version, classifications,
+      cohort: 2025, manualDecisions: manualDecisionsFor(confirmed, version, 2025) }));
+    const other = programDrafts[1].version;
+    const switched = { ...confirmed, programVersionId: other.id };
+    const both = setManualConfirmation(switched, other, 2025, 'dyplom', true)!;
+    const restored = { ...both, programVersionId: version.id };
+    assert.deepStrictEqual(confirm(restored, true), restored);
+    assert.deepStrictEqual(manualDecisionsFor(restored, version, 2025).decisions, { 'miara-zaliczenie': true });
+    const revoked = confirm(restored, false)!;
+    assert.deepStrictEqual(manualDecisionsFor({ ...revoked, programVersionId: other.id }, other, 2025).decisions,
+      { dyplom: true });
+    assert.deepStrictEqual(manualDecisionsFor(switched, other, 2025).decisions, {});
+    assert.deepStrictEqual(manualDecisionsFor(confirmed, version, 2026).decisions, {});
+    assert.strictEqual(confirm(switched, false), undefined);
+    assert.strictEqual(setManualConfirmation(plan, version, 2026, 'miara-zaliczenie', true), undefined);
+    for (const ruleId of ['miara-przed', 'prawdopodobienstwo', 'suma', 'unknown']) {
+      assert.strictEqual(setManualConfirmation(plan, version, 2025, ruleId, true), undefined);
+      const imported = { ...plan, manualConfirmations: [{ programVersionId: version.id, cohort: 2025, ruleId }] };
+      assert.deepStrictEqual(manualDecisionsFor(imported, version, 2025).decisions, {});
+    }
+  });
+
   it('validates program duration, source references, course mappings and draft status', () => {
     assert.deepStrictEqual(programDrafts.map(d => d.program.durationSemesters), [6, 7]);
     for (const { version, classifications } of programDrafts) {

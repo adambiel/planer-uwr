@@ -1,4 +1,32 @@
 import { CourseEntry, Plan } from './schema';
+import type { StudyProgramVersion } from '../programs/schema';
+
+function manualRuleIds(plan: Plan, version: StudyProgramVersion, cohort: number) {
+  if (plan.programVersionId !== version.id || !version.cohortStartYears.includes(cohort)) return new Set<string>();
+  return new Set(version.rules.filter(rule =>
+    rule.kind === 'manual-module' && rule.appliesToCohorts.includes(cohort)).map(rule => rule.id));
+}
+
+export function setManualConfirmation(
+  plan: Plan, version: StudyProgramVersion, cohort: number, ruleId: string, confirmed: boolean,
+) {
+  if (!manualRuleIds(plan, version, cohort).has(ruleId)) return;
+  const manualConfirmations = [...(plan.manualConfirmations || [])];
+  const index = manualConfirmations.findIndex(item =>
+    item.programVersionId === version.id && item.cohort === cohort && item.ruleId === ruleId);
+  if (confirmed === (index >= 0)) return plan;
+  if (confirmed) manualConfirmations.push({ programVersionId: version.id, cohort, ruleId });
+  else manualConfirmations.splice(index, 1);
+  return { ...plan, manualConfirmations };
+}
+
+export function manualDecisionsFor(plan: Plan, version: StudyProgramVersion, cohort: number) {
+  const allowed = manualRuleIds(plan, version, cohort);
+  const decisions = Object.fromEntries((plan.manualConfirmations || [])
+    .filter(item => item.programVersionId === version.id && item.cohort === cohort && allowed.has(item.ruleId))
+    .map(item => [item.ruleId, true]));
+  return { planId: plan._id, programVersionId: version.id, cohort, decisions };
+}
 
 function copyPlan(plan: Plan) {
   return { ...plan, semesters: plan.semesters.map(semester => ({ ...semester, courses: [...semester.courses] })) };

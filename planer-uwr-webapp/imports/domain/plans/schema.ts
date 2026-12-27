@@ -48,10 +48,18 @@ export const semesterSchema = z.object({
   courses: z.array(courseEntrySchema),
 }).strict();
 
+const confirmationId = z.string().refine(value => value.trim().length > 0);
+const manualConfirmation = z.object({
+  programVersionId: confirmationId,
+  cohort: z.number().int().min(1).max(9999),
+  ruleId: confirmationId,
+}).strict();
+
 export const planSchema = z.object({
   _id: uuid,
   name: name.refine(value => value.length >= 4 && value.length <= 64),
   programVersionId: z.string().min(1).nullable(),
+  manualConfirmations: z.array(manualConfirmation).optional(),
   semesters: z.array(semesterSchema).min(1).max(MAX_SEMESTERS),
 }).strict().refine(plan => {
   const ids = new Set<string>();
@@ -62,8 +70,11 @@ export const planSchema = z.object({
       ids.add(entry.entryId);
     }
   }
-  return true;
-}, 'Duplicate entry ID or invalid semester order');
+  const confirmations = plan.manualConfirmations || [];
+  const keys = confirmations.map(({ programVersionId, cohort, ruleId }) =>
+    JSON.stringify([programVersionId, cohort, ruleId]));
+  return new Set(keys).size === keys.length;
+}, 'Duplicate entry ID, duplicate confirmation or invalid semester order');
 
 export type Plan = z.infer<typeof planSchema>;
 export type Semester = z.infer<typeof semesterSchema>;

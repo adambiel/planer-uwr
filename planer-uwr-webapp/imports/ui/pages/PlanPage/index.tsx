@@ -91,7 +91,8 @@ export const PlanPage = () => {
           add={(row, semester) => add(row, semester, plan.semesters[semester - 1].courses.length)} />
         <SemestersWrapper known={known} ready={ready} semesters={plan.semesters}
           byEdition={byEdition} changeCredits={changeCredits} />
-        <RulesetSummary plan={plan} onChange={programVersionId => updatePlan({ ...plan, programVersionId })} />
+        <RulesetSummary plan={plan} onChange={programVersionId => updatePlan({ ...plan, programVersionId })}
+          onConfirmation={savePlan} />
         <CustomCourseForm plan={plan} error={error} />
       </DragDropContext>
     </div>

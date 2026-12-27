@@ -26,6 +26,29 @@ function memoryStorage() {
 }
 
 describe('Plans v2', () => {
+  it('round-trips scoped confirmations and rejects malformed or duplicate records before saving', () => {
+    const confirmation = { programVersionId: 'isim-2025-v1', cohort: 2025, ruleId: 'miara-zaliczenie' };
+    const plan = { ...example(), manualConfirmations: [confirmation, { ...confirmation, cohort: 2026 }] };
+    const memory = memoryStorage();
+    const storage = new PlanStorage(memory);
+    storage.load();
+    storage.save([plan]);
+    assert.deepStrictEqual(new PlanStorage(memory).load(), [plan]);
+    assert.deepStrictEqual(importPlans(exportPlans([plan]), []).plans, [plan]);
+    assert.strictEqual(importPlans(exportPlans([example()]), [plan]).conflicts, 1);
+    for (const invalid of [confirmation, { ...confirmation, programVersionId: ' ' },
+      { ...confirmation, ruleId: '' }, { ...confirmation, cohort: 0 }, { ...confirmation, cohort: 2025.5 }]) {
+      const bad = { ...plan, manualConfirmations: [confirmation, invalid] };
+      assert.throws(() => storage.save([bad]));
+      assert.throws(() => importPlans(JSON.stringify({ ...JSON.parse(exportPlans([plan])), plans: [bad] }), []));
+    }
+    assert.deepStrictEqual(new PlanStorage(memory).load(), [plan]);
+    const denied = new PlanStorage({ ...memory, setItem: () => { throw new Error('quota'); } });
+    denied.load();
+    assert.throws(() => denied.save([example()]), /quota/);
+    assert.deepStrictEqual(new PlanStorage(memory).load(), [plan]);
+  });
+
   it('creates a plan without rules and keeps independent choices including explicit zero', () => {
     const plan = example();
     assert.strictEqual(plan.programVersionId, null);
