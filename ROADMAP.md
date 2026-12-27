@@ -535,7 +535,7 @@ Każdy branch: mały scope, jeden PR, testy, review, squash merge. Branch startu
 
 ### 9.2. Kolejność PR-ów
 
-Po PR005 realizuj kolejno **006 → 007 → 010 → 008 → 008a → 008b → 009 → 011 → 012**. Numery identyfikują zakresy. Weryfikację dokumentów dla rocznika 2025 rozpocznij równolegle z PR006 w trybie odczytu.
+Po PR005 realizuj kolejno **006 → 007 → 010 → 008 → 008a → 008b → 009 → 011 → 011a → 012**. Numery identyfikują zakresy. Weryfikację dokumentów dla rocznika 2025 rozpocznij równolegle z PR006 w trybie odczytu.
 
 | PR | Branch | Cel | Główne obszary | Zależności |
 |---:|---|---|---|---|
@@ -554,7 +554,8 @@ Po PR005 realizuj kolejno **006 → 007 → 010 → 008 → 008a → 008b → 00
 | 008b | `feat/required-course-deadline` | Sprawdzić najpóźniejszy dopuszczalny semestr wymaganego kursu | `imports/domain/programs/`, `tests/programs.ts` | PR 008a |
 | 009 | `feat/isim-program-v1` | Wprowadzić reguły ISIM i Informatyki z pełnym rejestrem źródeł i testami; status `draft` do akceptacji | `docs/programs/`, `imports/domain/programs/` | PR 008b + ręczna weryfikacja dokumentów |
 | 011 | `feat/isim-requirements-ui` | Widok wymagań, status fulfilled/not-fulfilled/unknown/manual-review/not-applicable, wyjaśnienia | `RulesetSummary`, nowy panel UI | PR 009 |
-| 012 | `test/isim-e2e-and-docs` | E2E, scenariusz demo, instrukcja instalacji/importu, raport końcowy | `tests/`, docs, CI | PR 006–011 |
+| 011a | `feat/manual-requirement-confirmations` | Potwierdzanie i cofanie wymagań ręcznych w planie | `imports/domain/plans/`, `PlanPage`, testy | PR 011 |
+| 012 | `test/isim-e2e-and-docs` | E2E, scenariusz demo, instrukcja instalacji/importu, raport końcowy | `tests/`, docs, CI | PR 006–011a |
 | 013 | `chore/runtime-modernization-spike` | Osobna analiza aktualizacji Meteor/Node/Mongo i plan migracji bez zmiany MVP | Dockerfile, compose, ADR | Po PR 012; osobna decyzja |
 
 ### 9.3. Graf zależności
@@ -577,6 +578,7 @@ flowchart TD
   P8b[008b required course deadline]
   P9[009 ISIM rules v1]
   P11[011 ISIM requirements UI]
+  P11a[011a Manual requirement confirmations]
   P12[012 E2E + docs]
   P13[013 runtime modernization spike]
   MAIN --> P1 --> P2 --> P2a --> P2b --> P3
@@ -594,7 +596,7 @@ flowchart TD
   P8 --> P12
   P9 --> P12
   P10 --> P12
-  P11 --> P12
+  P11 --> P11a --> P12
   P12 --> P13
 ```
 
@@ -748,6 +750,17 @@ Na prośbę użytkownika rozszerz `required-course` po zaakceptowaniu i scaleniu
 - Pozwól przypisać wersję programu do planu. Wersja programu i rocznik widoczne; status draft wyraźnie oznaczony.
 - Acceptance: brakujący ECTS daje unknown, nie false pass; `manual-review` nie jest automatycznie zaliczany.
 
+#### PR 011a — `feat/manual-requirement-confirmations`
+
+Po akceptacji i scaleniu PR011 dodaj na prośbę użytkownika ręczne potwierdzanie wymagań. Przykład dla ISIM 2025 to zaliczenie Miary i całki przed rozpoczęciem Rachunku prawdopodobieństwa 1 R. Reguła kolejności nadal sprawdza semestry niezależnie od deklaracji studenta.
+
+- W `imports/domain/plans/schema.ts` dodaj opcjonalne `manualConfirmations` do planu v2. Każdy wpis zawiera `programVersionId`, `cohort` i `ruleId`. Właścicielem jest plan o danym `_id`. Obecność wpisu oznacza potwierdzenie, cofnięcie usuwa wpis. Waliduj niepuste identyfikatory, rocznik i unikalność trójki. Brak pola w dotychczasowych planach oznacza pustą listę.
+- W `imports/domain/plans/entries.ts` dodaj czystą operację potwierdzania i cofania. Sprawdź zgodność z aktywnym programem, rocznikiem i regułą `manual-module`. Ponowne potwierdzenie tej samej reguły ma dać ten sam wynik. Zachowaj wpisy innych wersji przy zmianie lub odłączeniu programu.
+- W `PlanPage/index.tsx` użyj `savePlan` i istniejącego komunikatu błędu. Aktualizuj widok dopiero po udanym zapisie. W `RulesetSummary.tsx` przekaż do `evaluateProgram` tylko potwierdzenia aktualnej wersji i rocznika jako `manualDecisions` z identyfikatorem planu. Odfiltruj identyfikatory spoza obowiązujących reguł ręcznych. Zachowaj dane niedostępnych wersji przy imporcie.
+- W szczegółach `manual-module` pokaż „Potwierdź spełnienie” przy statusie „Do weryfikacji”. Po zapisie pokaż „Spełnione · potwierdzone ręcznie” i „Cofnij potwierdzenie”. Cofnięcie przywraca „Do weryfikacji”. Odśwież wynik planu, liczniki i filtr. Jeśli reguła wypada z filtra, pokaż komunikat o zapisanej zmianie. Status programu i źródła zachowują dotychczasową weryfikację.
+- W `tests/plans.ts`, `tests/program-data.ts` i `tests/requirements-ui.tsx` sprawdź zapis, odczyt, eksport i import v2, odrzucanie duplikatów, błędy zapisu, cofanie oraz izolację planu, wersji i rocznika. Sprawdź brak przycisku dla automatycznych progów ECTS, terminów i zależności oraz brak wpływu potwierdzenia na te wyniki.
+- Acceptance w przeglądarce. Potwierdź zaliczenie Miary i całki, odśwież stronę, przełącz program i wróć do ISIM. Potwierdzenie ma być widoczne wyłącznie w pierwotnym kontekście. Przenieś Miarę i całkę do semestru Rachunku prawdopodobieństwa 1 R. Kolejność ma być niespełniona. Cofnij potwierdzenie i sprawdź po odświeżeniu status „Do weryfikacji”.
+
 #### PR 012 — `test/isim-e2e-and-docs`
 
 - Dodaj pełen scenariusz testowy i dokumentację developer/user.
@@ -801,6 +814,7 @@ MVP jest ukończone dopiero gdy wszystkie poniższe punkty są spełnione:
 - [ ] Zapis, odczyt oraz eksport i import planu v2 zachowują wszystkie wpisy i wybory ECTS.
 - [ ] Program ISIM jest przypisany do poprawnej wersji i rocznika; każda reguła ma wskazane oficjalne źródło.
 - [ ] Silnik poprawnie raportuje fulfilled/not-fulfilled/unknown/manual-review/not-applicable.
+- [ ] Student może potwierdzić i cofnąć wymaganie ręczne w swoim planie. Eksport i import zachowują zakres decyzji.
 - [ ] UI pokazuje przedmioty matematyczne i informatyczne oraz dynamiczne semestry.
 - [ ] E2E obejmuje cały podstawowy przepływ.
 - [ ] README opisuje ograniczenia i fakt, że planer nie zastępuje decyzji tutora/dziekanatu.
