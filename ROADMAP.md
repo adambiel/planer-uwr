@@ -394,6 +394,7 @@ Obecny `Ruleset` jest selektorem pól informatycznych (`courseType`, `effects`).
 Minimalny zestaw, który ma obsłużyć MVP:
 
 - `required-course`: wymagany konkretny kurs;
+- `prerequisite`: przed każdym wystąpieniem B w planie musi pojawić się A we wcześniejszym semestrze.
 - `one-of`: co najmniej jeden z kursów w grupie odpowiedników;
 - `course-count-min`: minimalna liczba przedmiotów z kategorii/zestawu;
 - `ects-min`: minimum ECTS dla kategorii;
@@ -409,7 +410,7 @@ Każda reguła ma `id`, `title`, `description`, `severity`, `sourceReference`, `
 Każda reguła zwraca:
 
 ```ts
-type RequirementStatus = 'fulfilled' | 'not-fulfilled' | 'unknown' | 'manual-review';
+type RequirementStatus = 'fulfilled' | 'not-fulfilled' | 'unknown' | 'manual-review' | 'not-applicable';
 interface RequirementResult {
   requirementId: string;
   status: RequirementStatus;
@@ -534,7 +535,7 @@ Każdy branch: mały scope, jeden PR, testy, review, squash merge. Branch startu
 
 ### 9.2. Kolejność PR-ów
 
-Po PR005 realizuj kolejno **006 → 007 → 010 → 008 → 009 → 011 → 012**. Numery identyfikują zakresy. Weryfikację dokumentów dla rocznika 2025 rozpocznij równolegle z PR006 w trybie odczytu.
+Po PR005 realizuj kolejno **006 → 007 → 010 → 008 → 008a → 009 → 011 → 012**. Numery identyfikują zakresy. Weryfikację dokumentów dla rocznika 2025 rozpocznij równolegle z PR006 w trybie odczytu.
 
 | PR | Branch | Cel | Główne obszary | Zależności |
 |---:|---|---|---|---|
@@ -549,8 +550,9 @@ Po PR005 realizuj kolejno **006 → 007 → 010 → 008 → 009 → 011 → 012*
 | 007 | `feat/plan-schema-v2` | Zmienić referencje planu na `courseUid`; localStorage i eksport/import v2; wybór ECTS na wpisie | `imports/domain/plans/`, `imports/api/plans.ts`, landing page | PR 006 |
 | 010 | `feat/catalog-multisource-ui` | Multi-source search, dynamiczne semestry, brak arbitralnego limitu 20, oznaczenia pochodzenia i wybór ECTS na wpisie planu | `imports/ui/pages/PlanPage/Listing/`, `CourseWrapper`, CSS | PR 007 |
 | 008 | `feat/program-requirement-engine` | Czysty evaluator deklaratywnych reguł dla ISIM i Informatyki; liczyć tylko jawnie wybrane ECTS wpisów planu | `imports/domain/programs/`, testy domenowe | PR 010 |
-| 009 | `feat/isim-program-v1` | Wprowadzić reguły ISIM i Informatyki z pełnym rejestrem źródeł i testami; status `draft` do akceptacji | `docs/programs/`, `imports/domain/programs/` | PR 008 + ręczna weryfikacja dokumentów |
-| 011 | `feat/isim-requirements-ui` | Widok wymagań, status fulfilled/not-fulfilled/unknown/manual-review, wyjaśnienia | `RulesetSummary`, nowy panel UI | PR 009 |
+| 008a | `feat/course-prerequisites` | Sprawdzić kolejność kursów w planie | `imports/domain/programs/`, `tests/programs.ts` | PR 008 |
+| 009 | `feat/isim-program-v1` | Wprowadzić reguły ISIM i Informatyki z pełnym rejestrem źródeł i testami; status `draft` do akceptacji | `docs/programs/`, `imports/domain/programs/` | PR 008a + ręczna weryfikacja dokumentów |
+| 011 | `feat/isim-requirements-ui` | Widok wymagań, status fulfilled/not-fulfilled/unknown/manual-review/not-applicable, wyjaśnienia | `RulesetSummary`, nowy panel UI | PR 009 |
 | 012 | `test/isim-e2e-and-docs` | E2E, scenariusz demo, instrukcja instalacji/importu, raport końcowy | `tests/`, docs, CI | PR 006–011 |
 | 013 | `chore/runtime-modernization-spike` | Osobna analiza aktualizacji Meteor/Node/Mongo i plan migracji bez zmiany MVP | Dockerfile, compose, ADR | Po PR 012; osobna decyzja |
 
@@ -570,6 +572,7 @@ flowchart TD
   P7[007 plan schema v2]
   P10[010 multisource UI]
   P8[008 rules engine]
+  P8a[008a course prerequisites]
   P9[009 ISIM rules v1]
   P11[011 ISIM requirements UI]
   P12[012 E2E + docs]
@@ -582,7 +585,7 @@ flowchart TD
   P6 --> P7
   P7 --> P10
   P10 --> P8
-  P8 --> P9
+  P8 --> P8a --> P9
   P9 --> P11
   P6 --> P12
   P7 --> P12
@@ -689,9 +692,28 @@ flowchart TD
 - Sumy ECTS czytają `ectsSelection` z każdego wpisu planu, nie wariant z katalogu; pominięty wybór nie jest 0 ani automatycznym zaliczeniem.
 - Acceptance: testy na granicach progów, wariantach, braku danych, odpowiednikach, powtarzanych kursach i wielu kategoriach.
 
+#### PR 008a — `feat/course-prerequisites`
+
+Decyzja po PR008. Na prośbę użytkownika dodaj sprawdzanie kolejności przed kodowaniem programów w PR009. Silnik PR008 grupuje wpisy według `courseUid` i pomija numer semestru. Plan v2 zawiera już tę informację.
+
+- W `imports/domain/programs/schema.ts` dodaj rodzaj `prerequisite` z polami `requiredCourseUid` (A) i `targetCourseUid` (B). Wymagaj różnych identyfikatorów z przestrzenią dostawcy. Zachowaj walidację źródła i rocznika. Odrzuć cykle zależności w obrębie tego samego rocznika.
+- W `evaluator.ts` zachowaj numery semestrów dla wszystkich wystąpień kursu. Dla każdego B sprawdź, czy istnieje A z mniejszym `semesterNumber`. Kolejność na liście, termin oferty i ECTS nie wpływają na wynik. Sam plan pozwala ocenić kolejność, a potwierdzenie faktycznego zaliczenia wymaga osobnych danych.
+- Gdy B nie występuje, oznacz regułę jako `not-applicable` i pomiń ją w podsumowaniu. Obowiązek dodania B określa osobna reguła `required-course`. Jeśli wszystkie obowiązkowe reguły są nieaktywne, zwróć `unknown` dla całego planu.
+- W wyniku podaj identyfikatory kursów, numery semestrów i przyczynę naruszenia. W `tests/programs.ts` użyj reguł testowych. Sprawdź również zmianę wyniku po przeniesieniu wpisu i brak wpływu na sumy ECTS.
+
+| Plan | Oczekiwany wynik |
+|---|---|
+| A w 1, B w 2 | `fulfilled` |
+| A i B w 1 lub B przed A | `not-fulfilled` |
+| B bez A | `not-fulfilled` |
+| Brak B | `not-applicable` |
+| A w 2, B w 1 i 3 | `not-fulfilled` z informacją o B w 1 |
+| A w 1 i 3, B w 2 | `fulfilled` |
+
 #### PR 009 — `feat/isim-program-v1`
 
 - Odczytaj oficjalny program i komentarz do programu, znajdź wersję dla kohorty 2025 (albo zapisz nierozstrzygnięte).
+- Dodaj zależności A przed B tylko na podstawie dokumentu właściwego dla rocznika. Osobno zaznacz przypadki dopuszczające równoległą realizację lub wymagające potwierdzenia zaliczenia.
 - Przepisz wszystkie wymagania i wyjątki do `rules-v1.json`; każda reguła ma źródło: link, strona, tabela/sekcja.
 - Przygotuj także reguły Informatyki w nowym formacie, z osobnym rejestrem źródeł.
 - Wprowadź ekwiwalencje matematyczne/informatyczne i limity wariantów podstawowych zgodnie z dokumentem.
@@ -701,7 +723,7 @@ flowchart TD
 
 #### PR 011 — `feat/isim-requirements-ui`
 
-- Podsumowanie pokazuje wszystkie stany z evaluator.
+- Podsumowanie pokazuje wszystkie stany z evaluator. Przy zależności pokaż oba kursy, semestry i komunikat po przeniesieniu wpisu. Dla `not-applicable` wyświetl „Nie dotyczy”.
 - Każde wymaganie wyjaśnia obliczenie i wymienia kursy zaliczane do progu.
 - Pozwól przypisać wersję programu do planu. Wersja programu i rocznik widoczne; status draft wyraźnie oznaczony.
 - Acceptance: brakujący ECTS daje unknown, nie false pass; `manual-review` nie jest automatycznie zaliczany.
@@ -758,7 +780,7 @@ MVP jest ukończone dopiero gdy wszystkie poniższe punkty są spełnione:
 - [ ] Źródłowe warianty ECTS są zachowane bez automatycznego przypisania do programu; wybór ECTS jest per wpis planu, a brak wyboru pozostaje unknown.
 - [ ] Zapis, odczyt oraz eksport i import planu v2 zachowują wszystkie wpisy i wybory ECTS.
 - [ ] Program ISIM jest przypisany do poprawnej wersji i rocznika; każda reguła ma wskazane oficjalne źródło.
-- [ ] Silnik poprawnie raportuje fulfilled/not-fulfilled/unknown/manual-review.
+- [ ] Silnik poprawnie raportuje fulfilled/not-fulfilled/unknown/manual-review/not-applicable.
 - [ ] UI pokazuje przedmioty matematyczne i informatyczne oraz dynamiczne semestry.
 - [ ] E2E obejmuje cały podstawowy przepływ.
 - [ ] README opisuje ograniczenia i fakt, że planer nie zastępuje decyzji tutora/dziekanatu.

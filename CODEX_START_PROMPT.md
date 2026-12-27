@@ -31,7 +31,7 @@ Po uzyskaniu zgody implementuj wyłącznie PR 001. Nie zaczynaj PR 002 ani żadn
 
 ## Sposób pracy po PR 001
 
-- Po PR005 stosuj kolejność 006 → 007 → 010 → 008 → 009 → 011 → 012. Plany korzystają wyłącznie z v2.
+- Po PR005 stosuj kolejność 006 → 007 → 010 → 008 → 008a → 009 → 011 → 012. Plany korzystają wyłącznie z v2.
 - Postępuj według sekcji 9 `ROADMAP.md` i grafu zależności. Nie zmieniaj nazw branchy/PR bez odnotowania decyzji.
 - Jeden branch = jeden PR = jeden scope.
 - Nie twórz fikcyjnych danych USOS, `fac_id`, ECTS ani reguł ISIM.
