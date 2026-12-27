@@ -21,6 +21,7 @@ import { CourseEntry, sourceEntry } from '../../../domain/plans/schema';
 import { CustomCourseForm } from './CustomCourseForm';
 import { ListingWrapper } from './Listing/ListingWrapper';
 import { SemestersWrapper } from './Semester/SemestersWrapper';
+import { RulesetSummary } from './RulesetSummary';
 
 export const PlanPage = () => {
   const { planId } = useParams();
@@ -90,6 +91,7 @@ export const PlanPage = () => {
           add={(row, semester) => add(row, semester, plan.semesters[semester - 1].courses.length)} />
         <SemestersWrapper known={known} ready={ready} semesters={plan.semesters}
           byEdition={byEdition} changeCredits={changeCredits} />
+        <RulesetSummary plan={plan} onChange={programVersionId => updatePlan({ ...plan, programVersionId })} />
         <CustomCourseForm plan={plan} error={error} />
       </DragDropContext>
     </div>

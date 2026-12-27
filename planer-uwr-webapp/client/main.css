@@ -16,7 +16,7 @@ body {
   height: 100vh;
   display: grid;
   grid-template-columns: minmax(270px, 320px) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(280px, 1fr) auto auto;
   gap: 12px;
 }
 
@@ -101,7 +101,7 @@ body {
 @media (max-width: 720px) {
   .plan-page {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(340px, 1fr) minmax(360px, 1fr) auto;
+    grid-template-rows: minmax(340px, 1fr) minmax(360px, 1fr) auto auto;
     min-height: 900px;
   }
 }
@@ -237,77 +237,125 @@ body {
   margin-top: 30px;
 }
 
-.rule {
-  background: linear-gradient(90deg, #533434, #344653 10%, transparent 70%);
-  color: rgb(255, 74, 74);
+.requirements {
+  grid-column: 1 / -1;
+  background: #293742;
+  border-radius: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-.rule:nth-child(even) {
-  background: linear-gradient(90deg, #342020, #202b34 10%, transparent 70%);
+.requirements-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 8px 12px;
 }
 
-.rule.ticked {
-  background: linear-gradient(90deg, #375334, #344653 10%, transparent 70%);
-  color: rgb(103, 214, 103);
+.requirements-toolbar + .requirements-toolbar {
+  border-top: 1px solid #435663;
 }
 
-.rule.ticked:nth-child(even) {
-  background: linear-gradient(90deg, #203420, #202b34 10%, transparent 70%);
+.requirements-toolbar label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
-.rule-row {
-  grid-column: 1 / span 500;
-  /* border-top: 2px solid #202B34; */
-  box-shadow: #1b242c 0px -5px 5px;
-  z-index: 1;
-  border-radius: 10px;
-  overflow: hidden;
+.requirements-toolbar select {
+  max-width: 100%;
+  min-width: 0;
+  background: #202b34;
+  color: #f5f8fa;
+  border: 1px solid #647c8d;
+  border-radius: 4px;
+  padding: 5px;
 }
 
-.rule-row .subrule-unit {
-  display: inline-block;
-  margin-left: 5px;
-  vertical-align: top;
+.requirements-toolbar label:last-child {
+  margin-left: auto;
 }
 
-.rule-row .title {
-  position: absolute;
-  right: 10px;
-  margin: 10px;
-  font-size: 20px;
-  color: #637585;
+.draft-label, .requirement-status.manual-review {
+  color: #ffda8a;
 }
 
-.rule-row .score {
-  display: inline-block;
-  text-align: left;
-  width: 70px;
-  margin-right: 20px;
-  margin-top: 1px;
-  text-align: right;
-  vertical-align: middle;
-  line-height: 20px;
+.requirements-list {
+  overflow-y: auto;
+  max-height: min(33vh, 360px);
+  padding: 0 12px;
 }
 
-.rule-row .entry {
-  display: inline-block;
-  vertical-align: middle;
+.requirement {
+  border-top: 1px solid #435663;
 }
 
-.rule-row .rule {
-  padding: 6px;
+.requirement summary {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  align-items: baseline;
+  padding: 10px 0;
+  gap: 4px 12px;
+  cursor: pointer;
 }
 
-.rule-row .subrule-dot {
-  text-align: center;
-  font-weight: 900 !important;
-  color: rgb(255, 74, 74);
+.requirement summary > :not(.requirement-status) {
+  grid-column: 2;
 }
 
-.rule-row .subrule-dot.ticked {
-  text-align: center;
-  font-weight: 900 !important;
-  color: rgb(103, 214, 103);
+.requirement summary strong::before {
+  content: '▸ ';
+}
+
+.requirement[open] summary strong::before {
+  content: '▾ ';
+}
+
+.requirement summary:hover, .requirement[open] {
+  background: #324451;
+}
+
+.requirement-status {
+  font-weight: 600;
+  color: #c3d1db;
+}
+
+.requirement-status.fulfilled {
+  color: #8ee3b6;
+}
+
+.requirement-status.not-fulfilled {
+  color: #ffaaa3;
+}
+
+.requirement-status.unknown {
+  color: #9ed5ff;
+}
+
+.requirement-details {
+  padding: 0 12px 12px 132px;
+  color: #d7e3ed;
+}
+
+.requirement-details p {
+  margin-bottom: 6px;
+}
+
+@media (max-width: 720px) {
+  .requirement summary {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .requirement-details {
+    padding-left: 12px;
+  }
+
+  .requirements-toolbar label:last-child {
+    margin-left: 0;
+  }
 }
 
 ::-webkit-scrollbar {
