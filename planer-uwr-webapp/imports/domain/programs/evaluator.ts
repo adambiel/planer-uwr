@@ -18,8 +18,10 @@ export interface EvaluationInput {
   };
 }
 
+type PlannedEntry = CourseEntry & { semesterNumber: number };
+
 interface Context {
-  courses: Map<string, CourseEntry[]>;
+  courses: Map<string, PlannedEntry[]>;
   classifications: Map<string, ProgramCourseClassification>;
   exams: Record<string, boolean | null>;
   manualDecisions: Record<string, boolean>;
@@ -50,6 +52,29 @@ function evaluateRule(rule: Requirement, context: Context): RequirementResult {
     requirementId: rule.id, status, explanation, actual, expected, contributingCourseUids,
     missingData, sourceReference: rule.sourceReference,
   });
+
+  if (rule.kind === 'prerequisite') {
+    const { requiredCourseUid, targetCourseUid } = rule;
+    const semesters = (uid: string) => (context.courses.get(uid) || []).map(entry => entry.semesterNumber);
+    const requiredSemesters = semesters(requiredCourseUid);
+    const targetSemesters = semesters(targetCourseUid);
+    // Entries are collected in validated semester order. The earliest A is sufficient.
+    const first = requiredSemesters[0];
+    const violatingSemesters = targetSemesters.filter(term => first === undefined || term <= first);
+    const prerequisite = { requiredCourseUid, targetCourseUid, requiredSemesters, targetSemesters, violatingSemesters };
+    if (!targetSemesters.length) {
+      return { ...result('not-applicable', 'Przedmiot docelowy nie występuje w planie.'), prerequisite };
+    }
+    if (requiredSemesters.length) contributingCourseUids.push(requiredCourseUid);
+    contributingCourseUids.push(targetCourseUid);
+    if (violatingSemesters.length) {
+      const reason = first === undefined ? 'Brakuje wcześniejszego przedmiotu w planie.' :
+        'Pierwszy wymagany przedmiot jest w semestrze ' + first + '.';
+      return { ...result('not-fulfilled', reason + ' Naruszenie w semestrach: ' + violatingSemesters.join(', ') + '.'), prerequisite };
+    }
+    return { ...result('fulfilled', 'Wymagany przedmiot jest w semestrze ' + first +
+      ', przed każdym wystąpieniem przedmiotu docelowego.'), prerequisite };
+  }
 
   if (rule.kind === 'manual-module') {
     const decision = lookup(context.manualDecisions, rule.id);
@@ -133,11 +158,11 @@ export function evaluateProgram(input: EvaluationInput) {
     }
     classifications.set(classification.courseUid, classification);
   }
-  const courses = new Map<string, CourseEntry[]>();
+  const courses = new Map<string, PlannedEntry[]>();
   for (const semester of plan.semesters) {
     for (const entry of semester.courses) {
       const existing = courses.get(entry.courseUid) || [];
-      existing.push(entry);
+      existing.push({ ...entry, semesterNumber: semester.semesterNumber });
       courses.set(entry.courseUid, existing);
     }
   }
@@ -147,8 +172,8 @@ export function evaluateProgram(input: EvaluationInput) {
   const context = { courses, classifications, exams: input.exams || {}, manualDecisions: approval?.decisions || {} };
   const applicable = version.rules.filter(rule => rule.appliesToCohorts.includes(input.cohort));
   const results = applicable.map(rule => evaluateRule(rule, context));
-  const required = results.filter((_, index) => applicable[index].severity === 'required');
-  const status: RequirementStatus =
+  const required = results.filter((_, index) => applicable[index].severity === 'required' && results[index].status !== 'not-applicable');
+  const status: RequirementStatus = !required.length ? 'unknown' :
     required.some(item => item.status === 'not-fulfilled') ? 'not-fulfilled' :
     required.some(item => item.status === 'unknown') ? 'unknown' :
     required.some(item => item.status === 'manual-review') ? 'manual-review' : 'fulfilled';

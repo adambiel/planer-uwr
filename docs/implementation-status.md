@@ -19,6 +19,7 @@ recorded here.
 | 007 | `feat/plan-schema-v2` | Accepted and merged locally as `4d5c514`. |
 | 010 | `feat/catalog-multisource-ui` | Accepted and merged locally as `8dd36ae`. |
 | 008 | `feat/program-requirement-engine` | Accepted and merged locally as `d7818ac`. |
+| 008a | `feat/course-prerequisites` | Ready for review locally. |
 | 009 | `feat/isim-program-v1` | Not started |
 | 011 | `feat/isim-requirements-ui` | Not started |
 | 012 | `test/isim-e2e-and-docs` | Not started |
@@ -297,3 +298,13 @@ The server seeds rules at startup. The catalog is loaded explicitly from the com
 - `python3 -m unittest discover -s planer-uwr-scraping -p 'test_*.py'` passed 28 tests. `docker compose --env-file .env.example config -q` and `docker build --check .` passed. `node_modules/.bin/tsc --noEmit --skipLibCheck --incremental false --pretty false` reported 12 existing TS7015 errors in RuleEntry.tsx.
 - Independent review led to checking classification references, binding manual decisions to their context and rejecting cohorts without required rules. Follow-up review found no blockers.
 - `docker build --tag planer-uwr-webapp:pr008-final .` passed. `git diff --check` and `git diff --cached --check` passed.
+
+## PR008a course prerequisites
+
+- The accepted plan was merged locally with `git merge --ff-only docs/plan-course-prerequisites` at `24e8828`. PR008a adds `prerequisite` to the evaluator and validates the dependency graph per cohort.
+- Each occurrence of the target course requires the prerequisite in an earlier plan semester. Results include both UIDs, semester lists and violations. A missing target gives `not-applicable`. When no required check applies, the overall result is `unknown`.
+- `node_modules/.bin/tsc --skipLibCheck --target es2018 --module commonjs --strict --types node,mocha --esModuleInterop --outDir .meteor/local/program-tests tests/programs.ts` followed by `npx -p mocha@9.2.2 mocha .meteor/local/program-tests/tests/programs.js` passed 10 tests in Node 14.17.6 after restoring dependencies with `npm ci --no-optional --ignore-scripts --no-audit`. Four new tests cover the planned scenarios, moving entries, independent ECTS results, invalid identifiers and cycles.
+- `python3 -m unittest discover -s planer-uwr-scraping -p 'test_*.py'` passed 28 tests. `docker compose --env-file .env.example config -q` and `docker build --check .` passed. Host `npm test --prefix planer-uwr-webapp` was blocked by missing npm. The container check `node_modules/.bin/tsc --noEmit --skipLibCheck --incremental false --pretty false` reported the same 12 existing errors in RuleEntry.tsx.
+- Independent read-only review found no blockers. The tests use synthetic dependencies. Actual program mappings require source verification in PR009.
+- With a temporary MongoDB 4.4 replica set on port 3001, `docker cp -a planer-uwr-webapp/. pr008a-suite:/home/appuser/planer-uwr-webapp/` and `docker start -a pr008a-suite` ran `meteor test --once --driver-package meteortesting:mocha` using the PR006 builder. All 26 server tests passed. The missing `ps` warning was non-fatal.
+- `docker build --tag planer-uwr-webapp:pr008a-test .` and `git diff --check` passed.

@@ -1,4 +1,5 @@
 import assert from 'assert';
+import { moveCourseImpl } from '../imports/domain/plans/entries';
 import { createPlanData, manualEntry, sourceEntry } from '../imports/domain/plans/schema';
 import { evaluateProgram, programVersionSchema, Requirement } from '../imports/domain/programs';
 
@@ -163,5 +164,91 @@ describe('Program evaluator (synthetic requirements)', () => {
     data.version.rules = [...rules, { ...common, id: 'next', appliesToCohorts: [2026], kind: 'ects-total-min', minimum: 9 }];
     assert.strictEqual(evaluateProgram(data).results.length, 8);
     assert.deepStrictEqual(evaluateProgram({ ...data, cohort: 2026 }).results.map(r => r.requirementId), ['next']);
+  });
+});
+
+describe('Prerequisites in a semester plan', () => {
+  const prerequisite = {
+    ...common, id: 'before', kind: 'prerequisite' as const,
+    requiredCourseUid: math, targetCourseUid: ii,
+  };
+
+  function scenario(a: number[], b: number[]) {
+    const data = fixture();
+    const [first, second] = data.plan.semesters[0].courses;
+    data.plan.semesters = [1, 2, 3].map(semesterNumber => ({ semesterNumber, courses: [] }));
+    let nextId = 4;
+    for (const [entry, terms] of [[first, a], [second, b]] as const) {
+      for (const term of terms) {
+        data.plan.semesters[term - 1].courses.push({ ...entry, entryId: id(nextId++) });
+      }
+    }
+    data.version.rules = [prerequisite];
+    return data;
+  }
+
+  it('requires an earlier semester for every target occurrence', () => {
+    for (const [a, b, violations] of [
+      [[1], [2], []], [[1], [1], [1]], [[2], [1], [1]], [[], [2], [2]],
+      [[2], [1, 3], [1]], [[1, 3], [2], []], [[1], [2, 3], []],
+    ]) {
+      const result = evaluateProgram(scenario(a, b));
+      assert.strictEqual(result.status, violations.length ? 'not-fulfilled' : 'fulfilled');
+      const check = result.results[0];
+      assert.deepStrictEqual(check.prerequisite, {
+        requiredCourseUid: math, targetCourseUid: ii,
+        requiredSemesters: a, targetSemesters: b, violatingSemesters: violations,
+      });
+      assert.strictEqual(check.sourceReference, sourceReference);
+      assert.ok(check.explanation.includes('semestr'));
+    }
+  });
+
+  it('ignores inactive prerequisites without silently passing the entire plan', () => {
+    const data = scenario([1], []);
+    const inactive = evaluateProgram(data);
+    assert.strictEqual(inactive.results[0].status, 'not-applicable');
+    assert.strictEqual(inactive.status, 'unknown');
+    data.version.rules.push(rules[0]);
+    assert.strictEqual(evaluateProgram(data).status, 'fulfilled');
+    data.version.rules.push({ ...common, kind: 'required-course', id: 'target', courseUid: ii });
+    assert.strictEqual(evaluateProgram(data).status, 'not-fulfilled');
+  });
+
+  it('rechecks a move without changing credits or requiring an ECTS selection', () => {
+    const data = scenario([1], [2]);
+    data.version.rules.push(rules[6]);
+    const before = evaluateProgram(data);
+    assert.strictEqual(before.results[0].status, 'fulfilled');
+    const moved = moveCourseImpl(data.plan, 2, 1, 0, 1)!;
+    const after = evaluateProgram({ ...data, plan: moved });
+    assert.strictEqual(after.results[0].status, 'not-fulfilled');
+    assert.deepStrictEqual(after.results[1], before.results[1]);
+    delete data.plan.semesters[0].courses[0].ectsSelection;
+    assert.strictEqual(evaluateProgram(data).results[0].status, 'fulfilled');
+    assert.strictEqual(evaluateProgram(data).results[1].status, 'unknown');
+  });
+
+  it('rejects invalid IDs, self-dependencies and cycles within one cohort only', () => {
+    const { version } = scenario([1], [2]);
+    const reverse = { ...prerequisite, id: 'reverse', requiredCourseUid: ii, targetCourseUid: math };
+    for (const rule of [
+      { ...prerequisite, requiredCourseUid: ii },
+      { ...prerequisite, targetCourseUid: '2500' },
+      { ...prerequisite, sourceReference: 'other:page' },
+    ]) {
+      assert.throws(() => programVersionSchema.parse({ ...version, rules: [rule] }));
+    }
+    assert.throws(() => programVersionSchema.parse({ ...version, rules: [prerequisite, reverse] }));
+    const chain = [
+      prerequisite, { ...reverse, targetCourseUid: alternative },
+      { ...prerequisite, id: 'third', requiredCourseUid: alternative, targetCourseUid: math },
+    ];
+    assert.throws(() => programVersionSchema.parse({ ...version, rules: chain }));
+    assert.doesNotThrow(() => programVersionSchema.parse({ ...version, rules: chain.slice(0, 2) }));
+    assert.doesNotThrow(() => programVersionSchema.parse({
+      ...version, cohortStartYears: [2025, 2026],
+      rules: [prerequisite, { ...reverse, appliesToCohorts: [2026] }],
+    }));
   });
 });

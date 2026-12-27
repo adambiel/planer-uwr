@@ -29,6 +29,7 @@ const scope = { category: text.optional(), courseUids: courseUids.optional() };
 
 export const requirementSchema = z.union([
   base.extend({ kind: z.literal('required-course'), courseUid: uid }),
+  base.extend({ kind: z.literal('prerequisite'), requiredCourseUid: uid, targetCourseUid: uid }),
   base.extend({ kind: z.literal('one-of'), courseUids }),
   base.extend({ kind: z.literal('course-count-min'), ...scope, minimum: count }),
   base.extend({ kind: z.literal('ects-min'), ...scope, minimum: credits }),
@@ -37,11 +38,12 @@ export const requirementSchema = z.union([
   base.extend({ kind: z.literal('ects-total-min'), minimum: credits }),
   base.extend({ kind: z.literal('manual-module') }),
 ]).refine(rule => {
+  if (rule.kind === 'prerequisite') return rule.requiredCourseUid !== rule.targetCourseUid;
   if (rule.kind === 'course-count-min' || rule.kind === 'ects-min' || rule.kind === 'exam-ects-min') {
     return !!rule.category || !!rule.courseUids;
   }
   return true;
-}, 'A scoped threshold requires a category or course list');
+}, 'Invalid rule scope or self-dependency');
 
 const document = z.object({
   id: text, title: text, url: text, date, version: text, verified: z.boolean(),
@@ -51,6 +53,30 @@ const document = z.object({
 export function hasSource(documents: { id: string }[], reference: string) {
   return documents.some(doc => reference.startsWith(doc.id + ':') &&
     reference.slice(doc.id.length + 1).trim().length > 0);
+}
+
+// A cycle is impossible to schedule only when all its edges apply to the same cohort.
+function hasCycle(rules: Requirement[], cohort: number) {
+  const edges = new Map<string, string[]>();
+  const incoming = new Map<string, number>();
+  for (const rule of rules) {
+    if (rule.kind !== 'prerequisite' || !rule.appliesToCohorts.includes(cohort)) continue;
+    const { requiredCourseUid: from, targetCourseUid: to } = rule;
+    const targets = edges.get(from) || [];
+    targets.push(to);
+    edges.set(from, targets);
+    if (!incoming.has(from)) incoming.set(from, 0);
+    incoming.set(to, (incoming.get(to) || 0) + 1);
+  }
+  const queue = Array.from(incoming.keys()).filter(uid => incoming.get(uid) === 0);
+  for (let i = 0; i < queue.length; i++) {
+    for (const target of edges.get(queue[i]) || []) {
+      const remaining = incoming.get(target)! - 1;
+      incoming.set(target, remaining);
+      if (remaining === 0) queue.push(target);
+    }
+  }
+  return queue.length !== incoming.size;
 }
 
 export const programVersionSchema = z.object({
@@ -64,19 +90,27 @@ export const programVersionSchema = z.object({
   if (version.status === 'verified' && sourceDocuments.some(doc => !doc.verified)) return false;
   if (!cohortStartYears.every(cohort => rules.some(rule =>
     rule.severity === 'required' && rule.appliesToCohorts.includes(cohort)))) return false;
+  if (cohortStartYears.some(cohort => hasCycle(rules, cohort))) return false;
   return rules.every(rule => rule.appliesToCohorts.every(cohort => cohortStartYears.includes(cohort)) &&
     hasSource(sourceDocuments, rule.sourceReference));
-}, 'Invalid version, cohort or document reference');
+}, 'Invalid version, cohort, document reference or prerequisite cycle');
 
 export type StudyProgram = z.infer<typeof studyProgramSchema>;
 export type StudyProgramVersion = z.infer<typeof programVersionSchema>;
 export type ProgramCourseClassification = z.infer<typeof classificationSchema>;
 export type Requirement = z.infer<typeof requirementSchema>;
-export type RequirementStatus = 'fulfilled' | 'not-fulfilled' | 'unknown' | 'manual-review';
+export type RequirementStatus = 'fulfilled' | 'not-fulfilled' | 'unknown' | 'manual-review' | 'not-applicable';
 
 export interface RequirementResult {
   requirementId: string;
   status: RequirementStatus;
+  prerequisite?: {
+    requiredCourseUid: string;
+    targetCourseUid: string;
+    requiredSemesters: number[];
+    targetSemesters: number[];
+    violatingSemesters: number[];
+  };
   actual?: number;
   expected?: number;
   contributingCourseUids: string[];
