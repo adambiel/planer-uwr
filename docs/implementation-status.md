@@ -20,7 +20,7 @@ recorded here.
 | 010 | `feat/catalog-multisource-ui` | Accepted and merged locally as `8dd36ae`. |
 | 008 | `feat/program-requirement-engine` | Accepted and merged locally as `d7818ac`. |
 | 008a | `feat/course-prerequisites` | Accepted and merged locally as `c6619aa`. |
-| 008b | `feat/required-course-deadline` | Ready for review locally. Plan merged as `2c36c08`. |
+| 008b | `feat/required-course-deadline` | Accepted and merged locally as `7e858bf`. Plan merged as `2c36c08`. |
 | 009 | `feat/isim-program-v1` | Not started |
 | 011 | `feat/isim-requirements-ui` | Not started |
 | 012 | `test/isim-e2e-and-docs` | Not started |
