@@ -4,6 +4,26 @@ Planer studiów dla ISIM i Informatyki inżynierskiej UWr, rocznik 2025. Działa
 
 ## Uruchomienie lokalne
 
+### Katalogi IM i II oraz oba programy
+
+Z katalogu głównego uruchom jedno polecenie. Potrzebujesz Dockera z Compose, Bash, tar i curl.
+
+```bash
+./start.sh
+```
+
+Otwórz [localhost:3077](http://localhost:3077/). Utwórz plan i wybierz **Program** pod semestrami. Wybierz ISIM 2025 lub Informatykę inżynierską 2025. Plany zapisane na tym samym adresie pozostają dostępne w tym samym profilu przeglądarki.
+
+Skrypt korzysta z lokalnych plików `$HOME/planer-ii/im.json` i `$HOME/planer-ii/ii.json`. Na innym komputerze skopiuj oba pliki albo przygotuj je według instrukcji aktualizacji katalogu. Zmienna `PLANER_CATALOG_DIR` pozwala wskazać inny katalog, a `PLANER_PORT` inny port. Przy każdym starcie skrypt sprawdza oba pliki przed importem, używa wydzielonej bazy i odświeża aplikację. Dane o niepotwierdzonej kompletności są widoczne w trybie testowym. W przeglądarce odśwież kartę, żeby wczytać nowy katalog.
+
+Zatrzymanie aplikacji i bazy z zachowaniem danych
+
+```bash
+docker compose -p planer-local -f compose.local.yml stop
+```
+
+### Podgląd z przykładowymi danymi
+
 Potrzebujesz Dockera z Compose i przeglądarki. W katalogu głównym repozytorium uruchom podgląd z przykładowymi kursami IM i II:
 
 ```bash
@@ -48,7 +68,7 @@ uv run --frozen python scrap.py --max-details 1
 Po sprawdzeniu próby możesz jawnie pobrać wszystkie dostępne semestry i ofertę. Pełny przebieg wykonuje osobne żądanie dla każdego kursu i może trwać długo.
 
 ```bash
-uv run --frozen python scrap.py --full --output output/ii.json
+uv run --frozen python scrap.py --full --output "$HOME/planer-ii/ii.json"
 ```
 
 Scraper używa lokalnego cache `ii-cache` obok pliku wynikowego. Jeśli katalog `output` jest tylko do odczytu, podaj własną ścieżkę przez `--output` w obu poleceniach. Po udanym przebiegu zapisuje atomowo katalog v2 z kursami, edycjami, klasyfikacją II i metadanymi. Pełny odczyt ma status `unknown`, ponieważ II nie dostarcza niezależnego potwierdzenia kompletności. Termin oferty `l` oznacza letni, `z` zimowy, a `u` nieokreślony. Konkretne semestry zachowują rok akademicki.
@@ -65,7 +85,12 @@ python3 catalog_adapter.py --courses output/courses.json --offer output/offer.js
 python3 -m usosweb.scrape --max-pages 20 --max-details 0 --output output/usosweb-mathematics.json
 ```
 
-Ta komenda pobiera publiczną listę IM (2812) bez szczegółów. Do importu potrzebny jest również komplet szczegółów. Przed takim pobraniem sprawdź ograniczoną próbę, liczbę żądań i strukturę odpowiedzi. Opcja `--max-details` wymaga jawnego limitu. [Instrukcja i wyniki prób](docs/data-sources/usos-uwr.md).
+Ta komenda pobiera publiczną listę IM (2812) bez szczegółów. Przed pełnym pobraniem wykonaj ograniczoną próbę, sprawdź liczbę żądań i strukturę odpowiedzi. Do importu potrzebujesz wszystkich szczegółów. Poniższe polecenie dotyczy listy z 261 kursami. Ustaw `--max-details` na zweryfikowaną liczbę kursów w granicach limitu scrapera. [Instrukcja i wyniki prób](docs/data-sources/usos-uwr.md).
+
+```bash
+python3 -m usosweb.scrape --max-pages 20 --max-details 261 \
+  --output "$HOME/planer-ii/im.json" --cache-dir "$HOME/planer-ii/usosweb-cache"
+```
 
 ### Kontrola i import
 
@@ -73,7 +98,7 @@ W katalogu `planer-uwr-webapp/` sprawdź plik bez zapisu do bazy.
 
 ```bash
 npm ci --no-optional --ignore-scripts --no-audit
-npm run catalog:import -- --check ../planer-uwr-scraping/output/ii.json
+npm run catalog:import -- --check "$HOME/planer-ii/ii.json"
 ```
 
 Przy lokalnym serwerze Meteor ustaw `MONGO_URL` na adres jego osobnej bazy testowej i uruchom serwer z `METEOR_SETTINGS='{"public":{"catalogMode":"test"}}'`. W tym trybie widać ostrzeżenie o katalogu testowym. W drugim terminalu, z tym samym adresem bazy, zaimportuj przykłady.
@@ -83,7 +108,7 @@ npm run catalog:import -- --test tests/fixtures/im.json
 npm run catalog:import -- --test tests/fixtures/ii.json
 ```
 
-Do importu katalogu z Systemu Zapisów II użyj tej samej komendy z plikiem `../planer-uwr-scraping/output/ii.json` zamiast przykładu. W Compose dołącz własny plik do archiwum przekazywanego kontenerowi importera i wskaż go w poleceniu `--test`.
+Do importu katalogu z Systemu Zapisów II użyj tej samej komendy z plikiem `$HOME/planer-ii/ii.json` zamiast przykładu. W Compose dołącz własny plik do archiwum przekazywanego kontenerowi importera i wskaż go w poleceniu `--test`.
 
 W Compose baza jest dostępna tylko w sieci projektu. Dla lokalnego projektu uruchomionego z `.env.example` poniższy przykład w katalogu głównym sprawdza import testowy w osobnej bazie `planer_demo`. Zastąp nazwę sieci własną z `docker network ls`, jeśli projekt ma inną nazwę. Użyj danych logowania zgodnych z lokalną konfiguracją.
 

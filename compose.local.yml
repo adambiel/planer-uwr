@@ -1,0 +1,45 @@
+services:
+  db:
+    image: mongo:4.4
+    volumes:
+      - catalog_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongo", "--quiet", "--eval", "quit(db.adminCommand({ping: 1}).ok === 1 ? 0 : 1)"]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+
+  importer:
+    image: node:14.17-slim
+    working_dir: /work
+    environment:
+      MONGO_URL: mongodb://db:27017/planer
+    command:
+      - sh
+      - -ec
+      - |
+        tar -xf -
+        npm ci --no-optional --ignore-scripts --no-audit
+        npm run catalog:build
+        node -e 'if (require("./im.json").snapshot.manifest.provider !== "uwr-usos" ||
+          require("./ii.json").snapshot.manifest.provider !== "ii-enrolment")
+          throw new Error("Expected IM in im.json and II in ii.json")'
+        for file in im.json ii.json; do
+          node .meteor/local/catalog/server/imports/cli.js --check "$$file"
+        done
+        for file in im.json ii.json; do
+          node .meteor/local/catalog/server/imports/cli.js --test "$$file"
+        done
+
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:${PLANER_PORT:-3077}:3000"
+    environment:
+      PORT: 3000
+      ROOT_URL: "http://localhost:${PLANER_PORT:-3077}/"
+      MONGO_URL: mongodb://db:27017/planer
+      METEOR_SETTINGS: '{"public":{"catalogMode":"test"}}'
+
+volumes:
+  catalog_data:
