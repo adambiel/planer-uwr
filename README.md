@@ -36,14 +36,38 @@ Plany v2 przechowuje przeglądarka pod kluczem `planer-uwr:plans:v2`. Dostęp za
 
 Źródła mają niezależne wersje. Do aktualizacji potrzebujesz Node 14.17.6 z npm, Pythona 3.10 i dla II także Scrapy. Uruchom poniższe polecenia w katalogu `planer-uwr-scraping/`.
 
+### System Zapisów II
+
+Zainstaluj `uv` i pobierz zależności z blokady. Pierwsze uruchomienie pobiera tylko po jednym szczególe z listy semestralnej i oferty. Wypisuje manifest `partial` bez zapisywania pliku do importu.
+
 ```bash
-python3 -m usosweb.scrape --max-pages 20 --max-details 0 --output output/usosweb-mathematics.json
+uv sync --frozen
+uv run --frozen python scrap.py --max-details 1
+```
+
+Po sprawdzeniu próby możesz jawnie pobrać wszystkie dostępne semestry i ofertę. Pełny przebieg wykonuje osobne żądanie dla każdego kursu i może trwać długo.
+
+```bash
+uv run --frozen python scrap.py --full --output output/ii.json
+```
+
+Scraper używa lokalnego cache `ii-cache` obok pliku wynikowego. Jeśli katalog `output` jest tylko do odczytu, podaj własną ścieżkę przez `--output` w obu poleceniach. Po udanym przebiegu zapisuje atomowo katalog v2 z kursami, edycjami, klasyfikacją II i metadanymi. Pełny odczyt ma status `unknown`, ponieważ II nie dostarcza niezależnego potwierdzenia kompletności. Termin oferty `l` oznacza letni, `z` zimowy, a `u` nieokreślony. Konkretne semestry zachowują rok akademicki.
+
+Jeśli masz już starsze pliki `courses.json` i `offer.json`, możesz je przetworzyć offline.
+
+```bash
 python3 catalog_adapter.py --courses output/courses.json --offer output/offer.json --output output/ii.json
 ```
 
-Pierwsza komenda pobiera publiczną listę IM (2812) bez szczegółów. Do importu potrzebny jest również komplet szczegółów. Przed takim pobraniem sprawdź ograniczoną próbę, liczbę żądań i strukturę odpowiedzi. Opcja `--max-details` wymaga jawnego limitu. [Instrukcja i wyniki prób](docs/data-sources/usos-uwr.md).
+### Instytut Matematyczny
 
-Druga komenda przetwarza istniejące pliki II. Jeśli potrzebujesz nowego odczytu, uruchom `python3 scrap.py` w osobnym katalogu roboczym z pustym `output`. Sprawdź oba pliki przed adaptacją.
+```bash
+python3 -m usosweb.scrape --max-pages 20 --max-details 0 --output output/usosweb-mathematics.json
+```
+
+Ta komenda pobiera publiczną listę IM (2812) bez szczegółów. Do importu potrzebny jest również komplet szczegółów. Przed takim pobraniem sprawdź ograniczoną próbę, liczbę żądań i strukturę odpowiedzi. Opcja `--max-details` wymaga jawnego limitu. [Instrukcja i wyniki prób](docs/data-sources/usos-uwr.md).
+
+### Kontrola i import
 
 W katalogu `planer-uwr-webapp/` sprawdź plik bez zapisu do bazy.
 
@@ -58,6 +82,8 @@ Przy lokalnym serwerze Meteor ustaw `MONGO_URL` na adres jego osobnej bazy testo
 npm run catalog:import -- --test tests/fixtures/im.json
 npm run catalog:import -- --test tests/fixtures/ii.json
 ```
+
+Do importu katalogu z Systemu Zapisów II użyj tej samej komendy z plikiem `../planer-uwr-scraping/output/ii.json` zamiast przykładu. W Compose dołącz własny plik do archiwum przekazywanego kontenerowi importera i wskaż go w poleceniu `--test`.
 
 W Compose baza jest dostępna tylko w sieci projektu. Dla lokalnego projektu uruchomionego z `.env.example` poniższy przykład w katalogu głównym sprawdza import testowy w osobnej bazie `planer_demo`. Zastąp nazwę sieci własną z `docker network ls`, jeśli projekt ma inną nazwę. Użyj danych logowania zgodnych z lokalną konfiguracją.
 
@@ -98,7 +124,7 @@ Dane testowe obejmują trzy edycje. Wybór 11 ECTS w scenariuszu jest przykłade
 Pozostałe kontrole z katalogu głównego
 
 ```bash
-python3 -m unittest discover -s planer-uwr-scraping -p 'test_*.py'
+uv run --project planer-uwr-scraping --frozen python -m unittest discover -s planer-uwr-scraping -p 'test_*.py'
 docker build --check .
 docker compose --env-file .env.example config -q
 ```

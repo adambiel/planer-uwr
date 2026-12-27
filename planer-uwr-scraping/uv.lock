@@ -8,7 +8,7 @@ resolution-markers = [
 ]
 
 [[package]]
-name = ""
+name = "planer-uwr-scraping"
 version = "0.0.1"
 source = { virtual = "." }
 dependencies = [
